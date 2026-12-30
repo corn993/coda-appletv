@@ -627,8 +627,8 @@ struct CoverFlowEdgeSwipeBack: UIViewRepresentable {
             true
         }
     }
-}
 #endif
+}
 
 private extension UIResponder {
     func enclosing<T: UIResponder>(_ type: T.Type) -> T? {
