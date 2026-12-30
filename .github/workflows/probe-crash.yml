@@ -33,11 +33,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build 2>&1 | tee simbuild.log
+      - name: Install tvOS 26 simulator runtime
+        run: |
+          xcodebuild -downloadPlatform tvOS
+          xcrun simctl runtime list
       - name: Boot Apple TV and capture crash
         run: |
           set -x
           xcrun simctl list devices available | grep -i "Apple TV" | head -20
-          UDID=$(xcrun simctl list devices available | grep -i "Apple TV" | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -n 1)
+          UDID=$(xcrun simctl list devices available | awk '/-- tvOS 26/{f=1;next}/-- /{f=0}f && /Apple TV/{match($0,/[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}/); if(RSTART){print substr($0,RSTART,RLENGTH);exit}}')
+          if [ -z "$UDID" ]; then
+            RUNTIME=$(xcrun simctl runtime list | grep -i "tvOS 26" | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.TV-[0-9.]+' | head -n 1)
+            UDID=$(xcrun simctl create "ProbeATV" "Apple TV" "$RUNTIME")
+          fi
           echo "SIM_UDID=$UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
