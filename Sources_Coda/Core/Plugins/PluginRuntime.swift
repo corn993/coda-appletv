@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(JavaScriptCore)
 import JavaScriptCore
+#endif
 import os.log
 
 /// A failure a plugin reported (`coda.sources.error(code, …)`) or the host met

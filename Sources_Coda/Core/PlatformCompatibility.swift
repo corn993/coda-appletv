@@ -58,7 +58,7 @@ public enum Platform {
     }
 }
 
-#elseif os(iOS)
+#elseif os(iOS) || os(tvOS)
 import UIKit
 import SwiftUI
 
@@ -105,10 +105,18 @@ public enum Platform {
         UIAccessibility.isReduceMotionEnabled
     }
 
-    public static var pasteboardString: String? { UIPasteboard.general.string }
+    public static var pasteboardString: String? {
+        #if os(iOS)
+        return UIPasteboard.general.string
+        #else
+        return nil
+        #endif
+    }
 
     public static func copyToPasteboard(string: String) {
+        #if os(iOS)
         UIPasteboard.general.string = string
+        #endif
     }
 
     public static var windowBackgroundColor: Color {

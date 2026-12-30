@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(WebKit)
 import WebKit
+#endif
 
 /// One background web page a plugin runs scripts in (`coda.ui.openPage`), for
 /// sign-ins whose requests must come from the platform's own web components.

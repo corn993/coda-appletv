@@ -1,7 +1,7 @@
 import Combine
 import AVFoundation
 import Foundation
-#if os(iOS)
+#if !os(macOS)
 import UIKit
 #else
 import AppKit

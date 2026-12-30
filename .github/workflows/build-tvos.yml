@@ -35,6 +35,7 @@ jobs:
 
       - name: Build unsigned tvOS app
         run: |
+          set -o pipefail
           xcodebuild \
             -project CodaNativeTV.xcodeproj \
             -scheme CodaNativeTV \

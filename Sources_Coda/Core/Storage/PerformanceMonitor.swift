@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 import QuartzCore
-#if os(iOS)
+#if !os(macOS)
 import UIKit
 #else
 import AppKit

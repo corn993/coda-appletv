@@ -1,7 +1,9 @@
 import CommonCrypto
 import CryptoKit
 import Foundation
+#if canImport(JavaScriptCore)
 import JavaScriptCore
+#endif
 import os.log
 import Security
 

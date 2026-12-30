@@ -1,6 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(WebKit)
 import WebKit
+#endif
 #if os(macOS)
 import AppKit
 #else
