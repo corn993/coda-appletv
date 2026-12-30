@@ -1,4 +1,4 @@
-#if os(iOS) || os(tvOS)
+#if !os(tvOS)
 import AVFAudio
 import MediaPlayer
 import SwiftUI
@@ -199,5 +199,12 @@ struct IOSSystemVolumeSlider: View {
             }
         }
     }
+}
+#else
+import SwiftUI
+struct IOSSystemVolumeSlider: View {
+    var trackHeight: CGFloat = 6
+    var showsLevelIcon = false
+    var body: some View { EmptyView() }
 }
 #endif

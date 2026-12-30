@@ -134,10 +134,7 @@ final class IOSUpdater: NSObject, ObservableObject {
     /// document handler — the direct import path requested in #50. Re-invokable
     /// from the "导入到签名工具" button in the sheet.
     func share(_ url: URL) {
-        #if os(tvOS)
-        _ = url
-        return
-        #endif
+        #if !os(tvOS)
         guard let scene = UIApplication.shared.connectedScenes
             .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
               let root = scene.keyWindow?.rootViewController else { return }
@@ -154,6 +151,7 @@ final class IOSUpdater: NSObject, ObservableObject {
             pop.permittedArrowDirections = []
         }
         presenter.present(activity, animated: true)
+        #endif
     }
 }
 

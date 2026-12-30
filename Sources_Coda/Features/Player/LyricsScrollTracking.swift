@@ -18,6 +18,9 @@ private struct LyricsScrollTracking: ViewModifier {
 
     func body(content: Content) -> some View {
         Group {
+            #if os(tvOS)
+            content
+            #else
             if #available(iOS 18, macOS 15, *) {
                 content.onScrollPhaseChange { _, phase in
                     switch phase {
@@ -47,6 +50,7 @@ private struct LyricsScrollTracking: ViewModifier {
                     }
                 )
             }
+            #endif
         }
         .onPreferenceChange(LyricsScrollOffset.self) { _ in
             // Inertia is still manual browsing. Count the three seconds from

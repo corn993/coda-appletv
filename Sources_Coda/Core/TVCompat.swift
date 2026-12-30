@@ -12,6 +12,11 @@ extension UIColor {
     static let systemUltraThinMaterialLight = UIColor(red: 0.950, green: 0.950, blue: 0.970, alpha: 0.25)
 }
 
+extension UIBlurEffect.Style {
+    static let systemUltraThinMaterialDark: UIBlurEffect.Style = .dark
+    static let systemUltraThinMaterialLight: UIBlurEffect.Style = .regular
+}
+
 extension UISearchBar {
     /// tvOS 的 UISearchBar 不暴露 searchTextField，递归取出内部输入框
     var searchTextField: UITextField {
@@ -29,8 +34,11 @@ extension UISearchBar {
 }
 
 /// tvOS 无触感引擎，提供无操作占位
+enum TVFeedbackStyle {
+    case light, medium, heavy, rigid, soft, success, warning, error
+}
 final class UIImpactFeedbackGenerator {
-    init(style: Int = 0) {}
+    init(style: TVFeedbackStyle = .light) {}
     func prepare() {}
     func impactOccurred() {}
     func impactOccurred(intensity: CGFloat) {}
@@ -46,6 +54,11 @@ final class UISelectionFeedbackGenerator {
 
 enum TVNavTitleDisplayMode { case automatic, inline, large }
 struct TVTextSelection { static let enabled = TVTextSelection() }
+enum TVBatteryState { case unknown, unplugged, charging, full }
+
+extension Set where Element == Edge {
+    static let all: Set<Edge> = [.top, .leading, .bottom, .trailing]
+}
 
 enum TVPopoverAttachment {
     case rect(Anchor<CGRect>.Source)
@@ -53,15 +66,15 @@ enum TVPopoverAttachment {
     static let bounds: TVPopoverAttachment = .rect(.bounds)
 }
 
-struct TVContextMenu<Content: View>: View {
-    @ViewBuilder let content: Content
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { EmptyView() }
-}
-
 struct ContextMenu<Content: View>: View {
     init(@ViewBuilder content: () -> Content) {}
     var body: some View { EmptyView() }
+}
+
+/// 递归 Body 满足 Gesture 协议，作为 tvOS 触摸手势的空实现基础
+struct TVNoopGesture: Gesture {
+    typealias Body = TVNoopGesture
+    var body: TVNoopGesture { self }
 }
 
 extension View {
@@ -72,7 +85,7 @@ extension View {
     func scrollContentBackground(_ visibility: Visibility) -> some View { self }
     func keyboardShortcut(_ key: KeyEquivalent, modifiers: EventModifiers = .command) -> some View { self }
     func statusBarHidden(_ hidden: Bool) -> some View { self }
-    func contextMenu<Menu: View>(@ViewBuilder menuItems: () -> Menu) -> some View { self }
+    func statusBarHidden() -> some View { self }
     func contextMenu<Menu: View>(_ menu: ContextMenu<Menu>?) -> some View { self }
     func popover<Content: View>(isPresented: Binding<Bool>,
                                 attachmentAnchor: TVPopoverAttachment = .bounds,
@@ -84,22 +97,22 @@ extension View {
 
 /// tvOS 没有触摸拖拽/点按手势，提供等价签名以保证布局与 gesture 链编译
 struct DragGesture: Gesture {
-    struct Value {
+    struct Value: Equatable {
         var location: CGPoint = .zero
         var startLocation: CGPoint = .zero
         var translation: CGSize = .zero
         var predictedEndTranslation: CGSize = .zero
         var velocity: CGSize = .zero
     }
-    typealias Body = Never
-    var body: Never { fatalError("DragGesture is not available on tvOS") }
+    typealias Body = TVNoopGesture
+    var body: TVNoopGesture { TVNoopGesture() }
     init(minimumDistance: CGFloat = 10, coordinateSpace: CoordinateSpace = .local) {}
 }
 
 struct SpatialTapGesture: Gesture {
-    struct Value { var location: CGPoint = .zero }
-    typealias Body = Never
-    var body: Never { fatalError("SpatialTapGesture is not available on tvOS") }
+    struct Value: Equatable { var location: CGPoint = .zero }
+    typealias Body = TVNoopGesture
+    var body: TVNoopGesture { TVNoopGesture() }
     init(count: Int = 1, coordinateSpace: CoordinateSpace = .local) {}
 }
 
@@ -176,6 +189,10 @@ protocol FileDocument {
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper
 }
 
+extension FileDocument {
+    static var writableContentTypes: [UTType] { readableContentTypes }
+}
+
 struct ReadConfiguration { let file: FileWrapper }
 struct WriteConfiguration { let contentType: UTType }
 
@@ -197,7 +214,7 @@ struct PluginInterfaceHost: ViewModifier {
 
 typealias CarPlayRadarPlaylist = RadarPlaylist
 
-/// tvOS 无键盘通知、电池状态与中断原因键，提供等价占位
+/// tvOS 无键盘通知，提供等价占位
 extension UIResponder {
     static let keyboardWillChangeFrameNotification = Notification.Name("UIKeyboardWillChangeFrameNotification")
     static let keyboardWillHideNotification = Notification.Name("UIKeyboardWillHideNotification")
@@ -206,10 +223,9 @@ extension UIResponder {
 }
 
 extension UIDevice {
-    enum BatteryState { case unknown, unplugged, charging, full }
     var isBatteryMonitoringEnabled: Bool { get { false } set {} }
     var batteryLevel: Float { -1 }
-    var batteryState: BatteryState { .unknown }
+    var batteryState: TVBatteryState { .unknown }
 }
 
 let AVAudioSessionInterruptionReasonKey = "AVAudioSessionInterruptionReasonKey"
@@ -221,5 +237,11 @@ final class PluginInterface: ObservableObject, PluginInterfaceServices {
     func openWebSession(_ request: PluginWebSessionRequest, plugin: PluginManifest) async throws -> PluginWebSessionResult {
         throw NSError(domain: "CodaTV", code: -1, userInfo: [NSLocalizedDescriptionKey: "插件网页登录在 tvOS 上不可用"])
     }
+    func openPage(_ request: PluginPageRequest, plugin: PluginManifest) -> any PluginPage {
+        fatalError("插件页面在 tvOS 上不可用")
+    }
+    func openExternal(_ url: URL) {}
+    func toast(_ text: String, plugin: PluginManifest) {}
+    func pickFile(types: [String], plugin: PluginManifest) async throws -> URL? { nil }
 }
 #endif

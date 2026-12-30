@@ -511,18 +511,20 @@ private struct EdgeSwipePopEnabler: UIViewRepresentable {
 
         func install() {
             guard window != nil else { return }
+            #if os(tvOS)
+            return
+            #else
             // The pushed page's hosting controller is attached once it is on screen.
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.window != nil,
                       let navigation = self.enclosing(UINavigationController.self),
                       let gesture = navigation.interactivePopGestureRecognizer else { return }
-                #if !os(tvOS)
                 gesture.isEnabled = true
                 if gesture.delegate !== EdgeSwipePopDelegate.shared {
                     gesture.delegate = EdgeSwipePopDelegate.shared
                 }
-                #endif
             }
+            #endif
         }
     }
 }
@@ -592,7 +594,7 @@ struct CoverFlowEdgeSwipeBack: UIViewRepresentable {
         }
     }
 
-#if !os(tvOS)
+    #if !os(tvOS)
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var action: () -> Void = {}
@@ -627,7 +629,15 @@ struct CoverFlowEdgeSwipeBack: UIViewRepresentable {
             true
         }
     }
-#endif
+    #else
+    final class Coordinator {
+        var action: () -> Void = {}
+        struct Recognizer { var isEnabled = false }
+        var recognizer = Recognizer()
+        func attach(to view: UIView) {}
+        func detach() {}
+    }
+    #endif
 }
 
 private extension UIResponder {

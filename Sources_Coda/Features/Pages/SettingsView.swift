@@ -88,6 +88,8 @@ struct SettingsPageView: View {
         case .customSources: CustomSourcesSettingsPage()
         #if canImport(WebKit)
         case .plugins: PluginsView()
+        #else
+        case .plugins: EmptyView()
         #endif
         case .storage: StorageSettingsPage()
         case .sync: SyncSettingsPage()
