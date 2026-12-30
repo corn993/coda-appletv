@@ -136,6 +136,20 @@ struct FirstLaunchOnboarding: ViewModifier {
     @StateObject private var login = PlatformLoginSession()
 
     func body(content: Content) -> some View {
+        #if os(tvOS)
+        // tvOS 没有 Coda 的插件市场，原版首启登录弹窗会停在「尚未安装平台插件」，
+        // 且按返回键会走 declineHandler 的 exit(0) 导致闪退。这里直接跳过弹窗，
+        // 用非阻塞提示引导前往「设置 → 百度网盘」完成授权。
+        content
+            .task {
+                guard !completed else { return }
+                completed = true
+                acceptedDisclaimer = Disclaimer.version
+                await MainActor.run {
+                    ToastCenter.shared.show("首次使用请前往「设置 → 百度网盘」扫码授权并添加音乐目录")
+                }
+            }
+        #else
         content
             .task {
                 guard !CodaPaths.isOfflineUITest else { return }
@@ -157,6 +171,7 @@ struct FirstLaunchOnboarding: ViewModifier {
                     .environmentObject(account)
             }
             .onChange(of: login.isFinished) { if $0 { finish() } }
+        #endif
     }
 
     private func finish() {
@@ -168,7 +183,9 @@ struct FirstLaunchOnboarding: ViewModifier {
     /// first (the system suspend animation), then exit. The disclaimer stays
     /// unaccepted, so it is shown again on next launch.
     private var declineHandler: (() -> Void)? {
-        #if os(macOS)
+        #if os(tvOS)
+        return nil
+        #elseif os(macOS)
         return { NSApplication.shared.terminate(nil) }
         #else
         return {

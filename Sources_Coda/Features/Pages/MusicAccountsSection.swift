@@ -484,7 +484,13 @@ struct PlatformLoginPanel: View {
     private var content: some View {
         if MusicProvider.allCases.isEmpty {
             EmptyStateView(icon: "puzzlepiece.extension", title: "尚未安装平台插件",
-                           subtitle: "请先在「设置 → 插件」中安装音乐平台插件后再登录账号")
+                           subtitle: {
+                               #if os(tvOS)
+                               "Apple TV 版请使用「设置 → 百度网盘」扫码授权并添加音乐目录"
+                               #else
+                               "请先在「设置 → 插件」中安装音乐平台插件后再登录账号"
+                               #endif
+                           }())
                 .padding(.vertical, Theme.Spacing.section)
         } else {
             VStack(spacing: Theme.Spacing.section) {
