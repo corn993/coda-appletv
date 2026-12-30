@@ -160,7 +160,7 @@ struct BaiduDriveView: View {
     }
 
     private func play(from song: BaiduSong?) {
-        let tracks = store.songs.map(\.makeTrack())
+        let tracks = store.songs.map { $0.makeTrack() }
         guard !tracks.isEmpty else { return }
         let target = song.flatMap { s in tracks.first { $0.id == s.trackID } }
         PlayerService.shared.play(tracks: tracks, source: .cloud, startAt: target)
