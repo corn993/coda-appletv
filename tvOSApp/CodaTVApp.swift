@@ -9,19 +9,22 @@ private let kTVCrashPathURL: URL = {
 }()
 private let kTVCrashPath: String = kTVCrashPathURL.path
 
+/// C 函数指针回调不能捕获上下文，因此用全局函数写崩溃日志
+private func tvHandleUncaughtException(_ exception: NSException) {
+    let text = """
+    NSException: \(exception.name.rawValue)
+    Reason: \(exception.reason ?? "(none)")
+    Stack:
+    \(exception.callStackSymbols.joined(separator: "\n"))
+    """
+    try? text.write(toFile: kTVCrashPath, atomically: true, encoding: .utf8)
+}
+
 private enum TVCrashReport {
     static let path: URL = kTVCrashPathURL
 
     static func install() {
-        NSSetUncaughtExceptionHandler { exception in
-            let text = """
-            NSException: \(exception.name.rawValue)
-            Reason: \(exception.reason ?? "(none)")
-            Stack:
-            \(exception.callStackSymbols.joined(separator: "\n"))
-            """
-            write(text)
-        }
+        NSSetUncaughtExceptionHandler(tvHandleUncaughtException)
         for sig in [SIGABRT, SIGSEGV, SIGILL, SIGBUS, SIGTRAP] {
             signal(sig, { s in
                 let fd = open(kTVCrashPath, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
