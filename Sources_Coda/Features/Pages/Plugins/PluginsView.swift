@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -790,3 +791,4 @@ private struct PluginLogSection: View {
         }
     }
 }
+#endif

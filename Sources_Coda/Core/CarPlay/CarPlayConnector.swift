@@ -1,3 +1,4 @@
+#if canImport(CarPlay)
 // CarPlayConnector.swift — CarPlay lifecycle + template assembly + tap bridging.
 // The single public type in CodaCore, forwarded to by the app target's CarPlaySceneDelegate.
 
@@ -826,4 +827,5 @@ extension CarPlayConnector: CPNowPlayingTemplateObserver {
         Task { @MainActor in self.showAlbumOrArtistOfCurrentTrack() }
     }
 }
+#endif
 #endif

@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 import SwiftUI
 import UniformTypeIdentifiers
 #if canImport(WebKit)
@@ -278,3 +279,4 @@ struct PluginInterfaceHost: ViewModifier {
             }
     }
 }
+#endif

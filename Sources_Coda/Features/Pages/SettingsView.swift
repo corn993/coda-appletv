@@ -86,7 +86,9 @@ struct SettingsPageView: View {
         #endif
         case .autoMix: AutoMixSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
+        #if canImport(WebKit)
         case .plugins: PluginsView()
+        #endif
         case .storage: StorageSettingsPage()
         case .sync: SyncSettingsPage()
         case .runLog: RunLogView()

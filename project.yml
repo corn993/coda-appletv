@@ -2,7 +2,7 @@ name: CodaNativeTV
 options:
   bundleIdPrefix: com.codatv
   deploymentTarget:
-    tvOS: "17.0"
+    tvOS: "26.0"
   createIntermediateGroups: true
 packages:
   Coda:
@@ -34,7 +34,7 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_STYLE: Manual
         SWIFT_VERSION: "5.0"
-        TVOS_DEPLOYMENT_TARGET: "17.0"
+        TVOS_DEPLOYMENT_TARGET: "26.0"
         CLANG_ENABLE_MODULES: YES
         SWIFT_OPTIMIZATION_LEVEL: "-O"
         ENABLE_PREVIEWS: NO

@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 import SwiftUI
 #if canImport(WebKit)
 import WebKit
@@ -272,3 +273,4 @@ struct PluginWebPageView: View {
         #endif
     }
 }
+#endif

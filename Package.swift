@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "Coda",
     defaultLocalization: "zh-Hans",
-    platforms: [.macOS("15.0"), .iOS("16.0"), .tvOS("17.0")],
+    platforms: [.macOS("15.0"), .iOS("16.0"), .tvOS("26.0")],
     products: [
         .library(name: "CodaCore", targets: ["CodaCore"]),
     ],

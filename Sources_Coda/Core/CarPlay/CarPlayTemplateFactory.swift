@@ -1,3 +1,4 @@
+#if canImport(CarPlay)
 // CarPlayTemplateFactory.swift — Stateless CarPlay template builder.
 // Converts data models into CarPlay template elements, kept fully decoupled from data loading and lifecycle logic.
 
@@ -448,4 +449,5 @@ extension CarPlayTemplateFactory {
         return [CPListSection(items: items, header: "推荐歌手", sectionIndexTitle: nil)]
     }
 }
+#endif
 #endif

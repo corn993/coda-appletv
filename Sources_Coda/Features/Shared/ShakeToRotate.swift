@@ -1,3 +1,4 @@
+#if canImport(CoreMotion)
 #if os(iOS) || os(tvOS)
 import Combine
 #if canImport(CoreMotion)
@@ -295,4 +296,5 @@ private extension UIInterfaceOrientationMask {
         }
     }
 }
+#endif
 #endif
