@@ -1,6 +1,8 @@
 #if os(iOS) || os(tvOS)
 import Combine
+#if canImport(CoreMotion)
 import CoreMotion
+#endif
 import SwiftUI
 import UIKit
 import os

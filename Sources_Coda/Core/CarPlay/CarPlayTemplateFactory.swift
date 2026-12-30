@@ -2,7 +2,9 @@
 // Converts data models into CarPlay template elements, kept fully decoupled from data loading and lifecycle logic.
 
 #if os(iOS) || os(tvOS)
+#if canImport(CarPlay)
 import CarPlay
+#endif
 import UIKit
 
 /// Stateless factory that builds CarPlay templates.

@@ -2,7 +2,9 @@
 // The single public type in CodaCore, forwarded to by the app target's CarPlaySceneDelegate.
 
 #if os(iOS) || os(tvOS)
+#if canImport(CarPlay)
 import CarPlay
+#endif
 import Combine
 import UIKit
 
