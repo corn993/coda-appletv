@@ -1,0 +1,40 @@
+name: CodaNativeTV
+options:
+  bundleIdPrefix: com.codatv
+  deploymentTarget:
+    tvOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  Coda:
+    path: .
+targets:
+  CodaNativeTV:
+    type: application
+    platform: tvOS
+    sources:
+      - path: tvOSApp
+      - path: ThirdPartyNotices
+        type: folder
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+      - path: COPYING
+        buildPhase: resources
+      - path: Sources_Coda/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: Coda
+        product: CodaCore
+    settings:
+      base:
+        PRODUCT_NAME: CodaNativeTV
+        PRODUCT_BUNDLE_IDENTIFIER: com.codatv.native
+        INFOPLIST_FILE: tvOSApp/Info.plist
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_STYLE: Manual
+        SWIFT_VERSION: "5.0"
+        TVOS_DEPLOYMENT_TARGET: "17.0"
+        CLANG_ENABLE_MODULES: YES
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+        ENABLE_PREVIEWS: NO
