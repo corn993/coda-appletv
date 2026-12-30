@@ -1,0 +1,10 @@
+name: Probe Xcode
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    steps:
+      - run: |
+          ls -d /Applications/Xcode* 2>/dev/null || true
+          xcodebuild -version
