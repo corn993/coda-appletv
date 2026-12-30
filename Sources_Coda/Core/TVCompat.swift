@@ -73,8 +73,15 @@ struct ContextMenu<Content: View>: View {
 
 /// 递归 Body 满足 Gesture 协议，作为 tvOS 触摸手势的空实现基础
 struct TVNoopGesture: Gesture {
+    typealias Value = CGPoint
     typealias Body = TVNoopGesture
     var body: TVNoopGesture { self }
+}
+
+struct TVNoopGestureOf<T>: Gesture {
+    typealias Value = T
+    typealias Body = TVNoopGestureOf<T>
+    var body: TVNoopGestureOf<T> { self }
 }
 
 extension View {
@@ -104,15 +111,15 @@ struct DragGesture: Gesture {
         var predictedEndTranslation: CGSize = .zero
         var velocity: CGSize = .zero
     }
-    typealias Body = TVNoopGesture
-    var body: TVNoopGesture { TVNoopGesture() }
+    typealias Body = TVNoopGestureOf<Value>
+    var body: TVNoopGestureOf<Value> { TVNoopGestureOf() }
     init(minimumDistance: CGFloat = 10, coordinateSpace: CoordinateSpace = .local) {}
 }
 
 struct SpatialTapGesture: Gesture {
     struct Value: Equatable { var location: CGPoint = .zero }
-    typealias Body = TVNoopGesture
-    var body: TVNoopGesture { TVNoopGesture() }
+    typealias Body = TVNoopGestureOf<Value>
+    var body: TVNoopGestureOf<Value> { TVNoopGestureOf() }
     init(count: Int = 1, coordinateSpace: CoordinateSpace = .local) {}
 }
 

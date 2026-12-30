@@ -67,7 +67,9 @@ struct MusicAccountsSection: View {
                 card(entry)
                     .listRowInsets(Self.cardInsets)
                     .listRowBackground(Color.clear)
+                    #if !os(tvOS)
                     .listRowSeparator(.hidden)
+                    #endif
                     .moveDisabled(!canMoveCards)
                     .deleteDisabled(true)
                     .disabled(manager.isSwitching)
