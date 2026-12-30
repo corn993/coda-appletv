@@ -237,6 +237,17 @@ extension UIDevice {
 
 let AVAudioSessionInterruptionReasonKey = "AVAudioSessionInterruptionReasonKey"
 
+/// tvOS 无 WebKit，插件网页不可用时用安全空实现替代 fatalError
+final class TVNoopPluginPage: PluginPage, @unchecked Sendable {
+    func load() async throws {}
+    func evaluate(_ script: String, arguments: [String: JSONValue]) async throws -> JSONValue { .null }
+    func runPackageScript(_ source: String) async throws {}
+    func cookies() async -> [[String: String]] { [] }
+    func show(title: String?) throws {}
+    func hide() {}
+    func close() {}
+}
+
 @MainActor
 final class PluginInterface: ObservableObject, PluginInterfaceServices {
     static let shared = PluginInterface()
@@ -245,7 +256,7 @@ final class PluginInterface: ObservableObject, PluginInterfaceServices {
         throw NSError(domain: "CodaTV", code: -1, userInfo: [NSLocalizedDescriptionKey: "插件网页登录在 tvOS 上不可用"])
     }
     func openPage(_ request: PluginPageRequest, plugin: PluginManifest) -> any PluginPage {
-        fatalError("插件页面在 tvOS 上不可用")
+        TVNoopPluginPage()
     }
     func openExternal(_ url: URL) {}
     func toast(_ text: String, plugin: PluginManifest) {}

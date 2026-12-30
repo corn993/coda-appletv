@@ -137,18 +137,9 @@ struct FirstLaunchOnboarding: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(tvOS)
-        // tvOS 没有 Coda 的插件市场，原版首启登录弹窗会停在「尚未安装平台插件」，
-        // 且按返回键会走 declineHandler 的 exit(0) 导致闪退。这里直接跳过弹窗，
-        // 用非阻塞提示引导前往「设置 → 百度网盘」完成授权。
+        // tvOS 没有 Coda 的插件市场：首启标志已在 CodaTVNativeApp.init() 强制写入，
+        // 这里不再挂载任何弹窗或提示，避免 iOS 引导页与 Toast 带来的启动期风险。
         content
-            .task {
-                guard !completed else { return }
-                completed = true
-                acceptedDisclaimer = Disclaimer.version
-                await MainActor.run {
-                    ToastCenter.shared.show("首次使用请前往「设置 → 百度网盘」扫码授权并添加音乐目录")
-                }
-            }
         #else
         content
             .task {

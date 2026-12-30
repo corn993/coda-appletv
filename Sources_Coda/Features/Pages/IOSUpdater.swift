@@ -267,7 +267,9 @@ struct IOSUpdaterSheet: View {
         }
         .padding(Theme.Spacing.largeSection)
         .frame(maxWidth: .infinity)
+        #if !os(tvOS)
         .presentationDetents([.height(360)])
+        #endif
     }
 
     private func primaryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
