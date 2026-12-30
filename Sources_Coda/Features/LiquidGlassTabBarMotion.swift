@@ -339,8 +339,10 @@ struct LiquidGlassTabBarTouchSurface: PlatformViewRepresentable {
             super.init(frame: frame)
             backgroundColor = .clear
             isOpaque = false
+            #if !os(tvOS)
             isMultipleTouchEnabled = false
             isExclusiveTouch = true
+            #endif
             isAccessibilityElement = false
         }
 

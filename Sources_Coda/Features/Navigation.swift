@@ -516,10 +516,12 @@ private struct EdgeSwipePopEnabler: UIViewRepresentable {
                 guard let self, self.window != nil,
                       let navigation = self.enclosing(UINavigationController.self),
                       let gesture = navigation.interactivePopGestureRecognizer else { return }
+                #if !os(tvOS)
                 gesture.isEnabled = true
                 if gesture.delegate !== EdgeSwipePopDelegate.shared {
                     gesture.delegate = EdgeSwipePopDelegate.shared
                 }
+                #endif
             }
         }
     }
@@ -590,6 +592,7 @@ struct CoverFlowEdgeSwipeBack: UIViewRepresentable {
         }
     }
 
+#if !os(tvOS)
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var action: () -> Void = {}
@@ -625,6 +628,7 @@ struct CoverFlowEdgeSwipeBack: UIViewRepresentable {
         }
     }
 }
+#endif
 
 private extension UIResponder {
     func enclosing<T: UIResponder>(_ type: T.Type) -> T? {

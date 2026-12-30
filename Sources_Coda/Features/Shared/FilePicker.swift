@@ -30,8 +30,10 @@ final class FilePicker: ObservableObject {
                  completion: @escaping @MainActor (Result<[URL], Error>) -> Void) {
         let request = Request(allowedContentTypes: allowedContentTypes, asCopy: asCopy,
                               allowsMultipleSelection: allowsMultipleSelection, completion: completion)
-        #if os(iOS) || os(tvOS)
+        #if os(iOS)
         presentDocumentPicker(request)
+        #elseif os(tvOS)
+        request.completion(.failure(NSError(domain: "CodaTV", code: -1, userInfo: [NSLocalizedDescriptionKey: "tvOS 不支持本地文件导入"])))
         #else
         self.request = request
         isPresented = true
@@ -49,7 +51,7 @@ final class FilePicker: ObservableObject {
         }
     }
 
-    #if os(iOS) || os(tvOS)
+    #if os(iOS)
     /// The picker holds its delegate weakly.
     private var pickerDelegate: PickerDelegate?
 

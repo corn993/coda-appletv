@@ -307,7 +307,9 @@ private struct OverFullScreenCover<CoverContent: View>: UIViewControllerRepresen
             while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
             let hosting = UIHostingController(rootView: makeContent())
             hosting.modalPresentationStyle = .overFullScreen
+            #if !os(tvOS)
             hosting.modalPresentationCapturesStatusBarAppearance = true
+            #endif
             hosting.view.backgroundColor = .clear
             // Hidden until the motion takes over, so the first mounted frame
             // never shows the player at full size.
@@ -385,7 +387,9 @@ private final class CoverZoomMotion: NSObject, UIGestureRecognizerDelegate {
         mask.layer.cornerCurve = .continuous
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         pan.delegate = self
+        #if !os(tvOS)
         pan.maximumNumberOfTouches = 1
+        #endif
         pan.isEnabled = false
         surface.addGestureRecognizer(pan)
         self.pan = pan
@@ -1075,7 +1079,7 @@ public struct IOSMainWindow: View {
     @ViewBuilder
     private var tabInterface: some View {
         Group {
-            #if compiler(>=6.2)
+            #if compiler(>=6.2) && !os(tvOS)
             if #available(iOS 26.0, *) {
                 iOS26TabInterface
             } else {
@@ -1091,7 +1095,7 @@ public struct IOSMainWindow: View {
         ))
     }
 
-    #if compiler(>=6.2)
+    #if compiler(>=6.2) && !os(tvOS)
     @available(iOS 26.0, *)
     private var iOS26TabInterface: some View {
         iOS26TabView
@@ -1625,7 +1629,7 @@ private struct NowPlayingLoginPresenter: ViewModifier {
 
 // MARK: - Mini player bar for iOS
 
-#if compiler(>=6.2)
+#if compiler(>=6.2) && !os(tvOS)
 /// Shows or hides the system tab bar through its `UITabBarController`, from outside the
 /// `TabView`, so the tabs carry no `.toolbar(_:for: .tabBar)` (see `iOS26TabInterface`).
 /// Also keeps the mini player's glass in step with the bar's (`TabAccessoryGlassSync`).
@@ -1829,7 +1833,7 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
     /// which has no `isEnabled:`; otherwise its zoom source would share its ID
     /// with `LandscapeChromeBar`'s while out of sight.
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
+        #if compiler(>=6.2) && !os(tvOS)
         if #available(iOS 26.1, *) {
             content.tabViewBottomAccessory(isEnabled: isEnabled) { accessory }
         } else if #available(iOS 26.0, *) {
@@ -1859,7 +1863,7 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
     /// No `colorScheme` override: the content takes the tab bar's title color, which
     /// Liquid Glass switches to stay legible over what scrolls beneath (white over
     /// a dark artist hero, black otherwise); see `TabAccessoryGlassSync`.
-    #if compiler(>=6.2)
+    #if compiler(>=6.2) && !os(tvOS)
     @available(iOS 26.0, *)
     private var accessory: some View {
         IOSMiniPlayerAccessory(transitionNamespace: transitionNamespace)
@@ -1867,7 +1871,7 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
     #endif
 }
 
-#if compiler(>=6.2)
+#if compiler(>=6.2) && !os(tvOS)
 @available(iOS 26.0, *)
 private struct IOSMiniPlayerAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement

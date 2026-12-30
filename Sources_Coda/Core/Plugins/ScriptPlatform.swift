@@ -442,10 +442,13 @@ final class ScriptQRLogin: PlatformQRLogin {
         channel = channelSpecs.first?.channel
         method = offered.first ?? .qr
         // A page the plugin shows goes over this sign-in; redraw the sheet with it.
+        #if canImport(WebKit)
         PluginInterface.shared.register(self)
         relay = PluginInterface.shared.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        #endif
     }
 
+    #if canImport(WebKit)
     private var page: PluginWebPage? {
         PluginInterface.shared.page.flatMap { $0.plugin.id == pluginID ? $0 : nil }
     }
@@ -460,6 +463,10 @@ final class ScriptQRLogin: PlatformQRLogin {
         webSession?.cancel()
         page?.dismiss()
     }
+    #else
+    override var verification: AnyView? { nil }
+    override func cancelVerification() {}
+    #endif
 
     private var selectedSpec: ChannelSpec? { channelSpecs.first { $0.channel.id == channel?.id } ?? channelSpecs.first }
 
