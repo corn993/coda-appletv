@@ -158,7 +158,7 @@ struct DetailArtworkBackground: ViewModifier {
             .preference(key: AppPageBackgroundKey.self,
                         value: usesArtworkBackground ? palette.background : nil)
             .environment(\.colorScheme, usesArtworkBackground ? (foregroundScheme ?? systemScheme) : systemScheme)
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .modifier(LegacyBarColorScheme(scheme: usesArtworkBackground ? (foregroundScheme ?? systemScheme) : systemScheme))
             #endif
             .task(id: "\(artworkURL ?? ""):\(usesArtworkBackground)") {
@@ -207,7 +207,7 @@ struct DetailArtworkBackground: ViewModifier {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Before iOS 26 the bars follow the artwork's light/dark verdict. From iOS 26
 /// on they are Liquid Glass, which picks light or dark from what is actually
 /// beneath it; a fixed scheme stops that, and leaves the tab bar at odds with

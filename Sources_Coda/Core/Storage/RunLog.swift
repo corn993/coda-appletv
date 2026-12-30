@@ -1,6 +1,6 @@
 import Foundation
 import os
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 
@@ -96,7 +96,7 @@ public enum RunLog {
     public static func recordLaunch() {
         let info = AppAboutInfo()
         let os = ProcessInfo.processInfo.operatingSystemVersionString
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let device = UIDevice.current.model
         #else
         let device = "Mac"
@@ -158,7 +158,7 @@ public enum RunLog {
     /// The text to hand over: a header naming the app and device, then the log.
     static func exportText(_ body: String) -> String {
         let info = AppAboutInfo()
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let device = "\(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
         #else
         let device = "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"

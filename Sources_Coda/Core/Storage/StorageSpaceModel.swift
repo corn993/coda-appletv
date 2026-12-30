@@ -35,7 +35,7 @@ final class StorageSpaceModel: ObservableObject {
         func at(_ kind: AppDataKind, _ base: URL, _ names: String...) -> [AppDataLocation] {
             names.map { AppDataLocation(kind: kind, url: base.appendingPathComponent($0)) }
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let temporary = [AppDataLocation(kind: .temporary, url: FileManager.default.temporaryDirectory)]
         #else
         let temporary: [AppDataLocation] = []

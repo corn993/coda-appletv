@@ -80,7 +80,7 @@ struct DownloadedMusicView: View {
         // show the previous list through a saved-collection page.
         .musicLibraryArtworkBackground(tracks.first?.album.picUrl)
         .musicLibraryNavigationTitle(collection?.name ?? String(localized: "已下载"), enabled: trackLayout.usesPanel)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(trackLayout.usesPanel || collectionID != nil ? .inline : .large)
         #endif
         .panelRefresh(key: "downloads") { force in

@@ -26,7 +26,7 @@ struct AdaptiveCapsulePlayerBar: View {
     @EnvironmentObject private var player: PlayerService
     @EnvironmentObject private var account: AccountStore
     @EnvironmentObject private var settings: SettingsManager
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @State private var favoriteSheetTrack: Track?
     #endif
 
@@ -87,7 +87,7 @@ struct AdaptiveCapsulePlayerBar: View {
         .modifier(FloatingGlassSurface(shape: Capsule(), interactive: true, isZoomSource: transitionNamespace != nil))
         .modifier(CapsuleZoomSource(namespace: transitionNamespace))
         .simultaneousGesture(expandGesture)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .sheet(item: $favoriteSheetTrack) { AddToPlaylistSheet(track: $0) }
         #endif
         .accessibilityElement(children: .contain)
@@ -356,7 +356,7 @@ struct AdaptiveCapsulePlayerBar: View {
     private var expandGesture: some Gesture {
         DragGesture(minimumDistance: 8)
             .onEnded { value in
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 guard NowPlayingPresentationMetrics.shouldExpandFromMiniPlayer(
                     translation: value.translation.height,
                     predictedTranslation: value.predictedEndTranslation.height
@@ -370,7 +370,7 @@ struct AdaptiveCapsulePlayerBar: View {
 
     private func showNowPlaying() {
         guard player.hasCurrentTrack else { return }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if #available(iOS 18.0, *) {
             player.showNowPlaying = true
         } else {
@@ -386,7 +386,7 @@ struct AdaptiveCapsulePlayerBar: View {
     private struct CapsuleZoomSource: ViewModifier {
         let namespace: Namespace.ID?
         func body(content: Content) -> some View {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             content.nowPlayingTransitionSource(in: namespace)
             #else
             content.modifier(NowPlayingZoomSourceReporter(cornerRadius: LandscapeChromeBar.height / 2))
@@ -576,7 +576,7 @@ private struct DockedPlayerBar: View {
     private var trackSummary: some View {
         Button {
             guard player.hasCurrentTrack else { return }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             if #available(iOS 18.0, *) {
                 player.showNowPlaying = true
             } else {
@@ -778,7 +778,7 @@ private struct PlayerFavoriteButtonBody: View {
     let onOpen: (() -> Void)?
     @EnvironmentObject private var account: AccountStore
     @State private var feedbackTrigger = 0
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @State private var sheetTrack: Track?
     #endif
 
@@ -813,7 +813,7 @@ private struct PlayerFavoriteButtonBody: View {
         .buttonStyle(.pressable)
         .disabled(!canCollect)
         .onChange(of: liked) { if $0 { feedbackTrigger += 1 } }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .sheet(item: $sheetTrack) { AddToPlaylistSheet(track: $0) }
         #endif
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -924,7 +924,7 @@ struct VolumeSlider: View {
 
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Align the window-owned dock with the detail column without making the
 /// navigation hierarchy observe every split-view geometry update.
 struct IPadMainColumnPlayerBar: View {

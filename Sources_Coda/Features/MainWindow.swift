@@ -78,7 +78,7 @@ struct MainWindow: View {
     @State private var tabVisibility: [IOSTab: TabVisibility] = [.home: TabVisibility(), .search: TabVisibility(), .library: TabVisibility()]
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @Environment(\.nowPlayingTransitionNamespace) private var compactPlayerNamespace
     @Environment(\.iPadChrome) private var iPadChrome
     @Environment(\.legacyIPadSystemInsets) private var legacySystemInsets
@@ -257,7 +257,7 @@ struct MainWindow: View {
 
     private var stageWithLifecycle: some View {
         Group {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             GeometryReader { viewport in
                 let size = viewportSize.resolved(viewport.size, active: scenePhase == .active)
                 responsiveRoot(size: size, safeAreaInsets: viewport.safeAreaInsets)
@@ -324,7 +324,7 @@ struct MainWindow: View {
             .ignoresSafeArea(.container, edges: compactWindowLayout ? [] : .top)
             #endif
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .backgroundPreferenceValue(AppPageBackgroundKey.self) { color in
             (color ?? Theme.LikedMusic.background(colorScheme))
                 .ignoresSafeArea(.container)
@@ -392,7 +392,7 @@ struct MainWindow: View {
 
     @ViewBuilder
     private func responsiveRoot(size: CGSize, safeAreaInsets: EdgeInsets) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if iPadChrome == .legacy {
             let topInset = legacySystemInsets.top + 8
             let bottomOffset = compactWindowLayout ? legacyKeyboardOverlap : (legacySystemInsets.bottom + legacyKeyboardOverlap)
@@ -483,7 +483,7 @@ struct MainWindow: View {
     }
 
     private func wideBottomBar(bottomInset: CGFloat) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let namespace = compactPlayerNamespace
         #else
         let namespace: Namespace.ID? = nil
@@ -546,7 +546,7 @@ struct MainWindow: View {
                         titleHorizontalInset: 180,
                         bottomInset: bottomCoverFlowInset
                     )
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .background(CoverFlowEdgeSwipeBack(isEnabled: isCoverFlowUp && !path.wrappedValue.isEmpty,
                                                        action: goBack))
                     #endif
@@ -616,7 +616,7 @@ struct MainWindow: View {
                 .desktopContentClearance()
                 .legacyIPadContentClearance(geometry: mainColumnGeometry)
                 .nativeIPadWideTopClearance()
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 .environment(\.sceneScrollPage, .init(section: scrollSection, path: []))
                 #endif
                 .playerContentInset()
@@ -633,7 +633,7 @@ struct MainWindow: View {
                 Color.clear.frame(height: compactBottomChromeHeight)
             }
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .ignoresSafeArea(.keyboard, edges: iPadChrome == .legacy ? .bottom : [])
         .environment(\.sceneScrollPage, .init(section: scrollSection, path: []))
         .onChange(of: path.wrappedValue) { destinations in
@@ -649,7 +649,7 @@ struct MainWindow: View {
 
     private var compactBottomChrome: some View {
         VStack(spacing: Theme.Layout.FloatingChrome.barSpacing) {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             IOSMiniPlayerBar(presentation: .legacyOverlay, transitionNamespace: compactPlayerNamespace)
                 .frame(height: Theme.Layout.FloatingChrome.miniPlayerHeight)
                 .padding(.horizontal, Theme.Layout.FloatingChrome.horizontalMargin)
@@ -786,7 +786,7 @@ struct MainWindow: View {
     /// animation, while preserving SwiftUI's transaction so CoverFlowOverlay's removal
     /// transition stays alive for its Core Animation slide-away.
     private func popWithoutAnimation(_ path: Binding<[Destination]>) {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIView.performWithoutAnimation {
             _ = path.wrappedValue.popLast()
         }
@@ -803,7 +803,7 @@ struct MainWindow: View {
         leavingTab = from
         leavingTabCoveredByCoverFlow = leavingCoverFlow
         change()
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         dismissLegacyIPadKeyboard()
         #endif
         guard selectedTab != from else {
@@ -865,7 +865,7 @@ struct MainWindow: View {
         path.wrappedValue = destinations
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private func dismissLegacyIPadKeyboard() {
         guard iPadChrome == .legacy else { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),

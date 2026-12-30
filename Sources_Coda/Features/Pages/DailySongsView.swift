@@ -62,7 +62,7 @@ struct DailySongsView: View {
         .modifier(DetailArtworkBackground(artworkURL: tracks.first?.album.picUrl))
         .musicLibraryNavigationTitle(pageTitle,
                                      enabled: trackLayout.usesPanel)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         #endif

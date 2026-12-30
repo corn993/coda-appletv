@@ -1,6 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 
@@ -30,7 +30,7 @@ final class FilePicker: ObservableObject {
                  completion: @escaping @MainActor (Result<[URL], Error>) -> Void) {
         let request = Request(allowedContentTypes: allowedContentTypes, asCopy: asCopy,
                               allowsMultipleSelection: allowsMultipleSelection, completion: completion)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         presentDocumentPicker(request)
         #else
         self.request = request
@@ -49,7 +49,7 @@ final class FilePicker: ObservableObject {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// The picker holds its delegate weakly.
     private var pickerDelegate: PickerDelegate?
 

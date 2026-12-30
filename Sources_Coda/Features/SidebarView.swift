@@ -536,7 +536,7 @@ struct AccountDetailsView: View {
                 .id(rankingOnly ? account.profile.map { String($0.userId) } : libraryEntries.map(\.provider.rawValue).joined())
                 .accessibilityIdentifier("accountProfileScroll")
             } else {
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 ProfileDetailPage(usesArtworkBackdrop: true) {
                     PlaylistDetailHero(artworkURL: nil, title: String(localized: "音乐库"),
                                            subtitle: String(localized: "登录 Coda"), avatarURL: nil,
@@ -650,7 +650,7 @@ struct AccountDetailsView: View {
     }
 
     private var usesVerticalRanking: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         rankingOnly || UIDevice.current.userInterfaceIdiom == .phone
         #else
         rankingOnly
@@ -658,7 +658,7 @@ struct AccountDetailsView: View {
     }
 
     private func accountModuleAction(_ destination: Destination) -> (() -> Void)? {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         guard UIDevice.current.userInterfaceIdiom == .pad, !rankingOnly else { return nil }
         return { openDestination(destination) }
         #else
@@ -903,7 +903,7 @@ struct AccountSwitcherGlassPill: View {
 /// Keeps the account switcher a popover in compact widths (iPad Slide Over/Split View).
 private struct PopoverOnCompact: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if #available(iOS 16.4, *) { content.presentationCompactAdaptation(.popover) } else { content }
         #else
         content

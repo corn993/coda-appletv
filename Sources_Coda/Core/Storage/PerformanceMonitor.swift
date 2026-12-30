@@ -44,7 +44,7 @@ public final class PerformanceMonitor {
         guard !started else { return }
         started = true
         pthread_threadid_np(nil, &mainThreadID)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIDevice.current.isBatteryMonitoringEnabled = true
         foreground = UIApplication.shared.applicationState != .background
         #endif
@@ -85,7 +85,7 @@ public final class PerformanceMonitor {
                 RunLog.info(.performance, "低电量模式：\(on ? "开" : "关")")
             }
         })
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification,
                                             object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PerformanceMonitor.shared.setForeground(false) }
@@ -406,7 +406,7 @@ public final class PerformanceMonitor {
     }
 
     private static func batteryLevel() -> Float? {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let level = UIDevice.current.batteryLevel
         return level >= 0 ? level : nil
         #else
@@ -415,7 +415,7 @@ public final class PerformanceMonitor {
     }
 
     private static func batteryDescription(start: Float?) -> String? {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         guard let level = batteryLevel() else { return nil }
         var text = "电量 \(Int((level * 100).rounded()))%"
         if let start {
@@ -583,14 +583,14 @@ enum FrameMeter {
 private final class ScrollFrameMeter: NSObject {
     static let shared = ScrollFrameMeter()
     private var link: CADisplayLink?
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private var observer: CFRunLoopObserver?
     #else
     private var depth = 0
     #endif
 
     func install() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let observer = CFRunLoopObserverCreateWithHandler(
             kCFAllocatorDefault, CFRunLoopActivity.entry.rawValue | CFRunLoopActivity.exit.rawValue,
             true, 0) { _, activity in
@@ -624,7 +624,7 @@ private final class ScrollFrameMeter: NSObject {
 
     private func begin() {
         guard link == nil else { return }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let link = CADisplayLink(target: self, selector: #selector(step(_:)))
         #else
         guard let screen = NSScreen.main else { return }

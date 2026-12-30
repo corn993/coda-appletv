@@ -1,6 +1,6 @@
 import Combine
 import Foundation
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 
@@ -33,7 +33,7 @@ final class MainWindowVisibility: ObservableObject {
     /// as the lyric blur step aside while per-frame animation continues.
     @Published private(set) var isActive = true
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private var observers: [NSObjectProtocol] = []
 
     private init() {

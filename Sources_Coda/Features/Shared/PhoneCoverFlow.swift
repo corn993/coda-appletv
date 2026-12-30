@@ -307,7 +307,7 @@ struct CoverFlowOverlay: View {
     }
 
     private func dismissUnderlyingFocus() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         #elseif os(macOS)
         NSApp.keyWindow?.makeFirstResponder(nil)
@@ -775,7 +775,7 @@ private struct CoverFlowSystemOverlayModifier: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if hides {
             content
                 .statusBarHidden()

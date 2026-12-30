@@ -123,7 +123,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
 
     func play() {
         wantsPlayback = true
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         zzTrace("deck.play playerState=\(String(describing: player?.state)) progress=\(String(describing: player?.progress))")
         #endif
         if player?.state == .stopped { seek(to: 0) }
@@ -234,7 +234,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
 
     func audioPlayerDidFinishPlaying(player: AudioPlayer, entryId: AudioEntryId,
                                      stopReason: AudioPlayerStopReason, progress: Double, duration: Double) {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         zzTrace("deck.didFinish reason=\(stopReason) progress=\(progress) duration=\(duration) same=\(player === self.player) entryMatch=\(currentEntryID == entryId)")
         #endif
         guard player === self.player, currentEntryID == entryId, stopReason == .eof else { return }

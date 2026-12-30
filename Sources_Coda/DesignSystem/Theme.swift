@@ -12,7 +12,7 @@ enum Theme {
 
     enum LikedMusic {
         static func background(_ scheme: ColorScheme) -> Color {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             return Color(uiColor: .systemBackground)
             #else
             return groupedBackground(scheme)
@@ -70,7 +70,7 @@ enum Theme {
     /// iOS follows Dynamic Type; desktop keeps a denser reading rhythm.
     /// Symbol sizes and lyric typography are intentionally separate roles.
     enum Typography {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         static let pageTitle: Font = .largeTitle.bold()
         static let sectionTitle: Font = .title2.weight(.semibold)
         static let detailTitle: Font = .title2.bold()
@@ -95,7 +95,7 @@ enum Theme {
 
     enum Layout {
         static var contentInset: CGFloat {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             UIDevice.current.userInterfaceIdiom == .phone ? Spacing.phonePage : Spacing.page
             #else
             Spacing.page
@@ -137,7 +137,7 @@ enum Theme {
         /// Extra breathing margin for scrollable content clearing chrome.
         static let scrollBreathingMargin: CGFloat = 8
 
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         /// Shared dimensions for the floating iPad playback surface.
         static let iPadPlayerBarHeight = playerBarHeight
         static let iPadPlayerBarHorizontalMargin = playerBarHorizontalMargin
@@ -306,7 +306,7 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
         } else {
             content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         }
-        #elseif os(iOS)
+        #elseif os(iOS) || os(tvOS)
         if #available(iOS 26.0, *) {
             content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
         } else {

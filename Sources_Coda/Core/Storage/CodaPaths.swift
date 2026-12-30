@@ -44,7 +44,7 @@ enum CodaPaths {
     /// Documents, which the Files app shows under On My iPhone ▸ Coda. The
     /// Mac keeps them in the private store.
     static var publicDownloads: URL? {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if isOfflineUITest { return nil }
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         // A folder made under another interface language stays in use.
@@ -60,7 +60,7 @@ enum CodaPaths {
 
     static var storageRoots: [URL] {
         if isOfflineUITest { return [applicationSupport] }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         // These are inside this app's sandbox, including preferences,
         // URLSession data and any update IPA saved to Files.
         return FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)

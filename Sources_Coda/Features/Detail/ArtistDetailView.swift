@@ -76,7 +76,7 @@ struct ArtistDetailView: View {
         .modifier(DetailArtworkBackground(artworkURL: artist?.picUrl))
         .loadingCrossfade(artist == nil && isLoading)
         .musicLibraryNavigationTitle(artist?.name ?? String(localized: "歌手"), enabled: true)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .panelRefresh(key: "artist:\(artistID):\(account.libraryRevision):\(MusicProviderContext.shared.authenticationKey ?? "guest")") {
@@ -363,7 +363,7 @@ struct ArtistSectionView: View {
             }.padding(.top, Theme.Spacing.component)
         }
         .navigationTitle(section.title)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { if !didLoad { await loadMore() } }

@@ -21,7 +21,7 @@ final class PluginInterface: ObservableObject, PluginInterfaceServices {
     @Published private(set) var page: PluginWebPage?
     /// Sign-ins in progress, the only places that show a plugin page.
     private let signIns = NSHashTable<ScriptQRLogin>.weakObjects()
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private let picker = FilePicker()
     #endif
 

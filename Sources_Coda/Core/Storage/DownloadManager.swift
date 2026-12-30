@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 import Network
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 
@@ -650,7 +650,7 @@ final class DownloadManager: ObservableObject {
             if workers[job.id]?.attempt == job.attempt { workers[job.id] = nil; schedule() }
         }
         guard let token = job.token else { return }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let activity = DownloadPreparationActivity { [weak self] in
             if let attempt = job.attempt { self?.preparationExpired(jobID: job.id, attempt: attempt) }
         }
@@ -1206,7 +1206,7 @@ final class DownloadManager: ObservableObject {
     }
 
     private func observeForeground() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         foregroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in

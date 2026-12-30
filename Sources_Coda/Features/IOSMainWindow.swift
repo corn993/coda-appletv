@@ -1,6 +1,6 @@
 import SwiftUI
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 enum IPadChrome {
     case native
     case legacy

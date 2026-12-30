@@ -1,7 +1,7 @@
 import MetalKit
 import QuartzCore
 import SwiftUI
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #elseif os(macOS)
 import AppKit
@@ -309,7 +309,7 @@ struct LiquidGlassTabBarTouchSurface: PlatformViewRepresentable {
     let cellWidth: CGFloat
     let onCommitIndex: (Int, Bool) -> Void
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     func makeUIView(context: Context) -> TouchView {
         let view = TouchView()
         update(view)
@@ -513,7 +513,7 @@ struct LiquidGlassTabBarOverlay: PlatformViewRepresentable {
         LiquidGlassTabBarRenderer(engine: engine)
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     func makeUIView(context: Context) -> MTKView { makeMetalView(coordinator: context.coordinator) }
     func updateUIView(_ view: MTKView, context: Context) { updateMetalView(view, coordinator: context.coordinator) }
     #else
@@ -528,7 +528,7 @@ struct LiquidGlassTabBarOverlay: PlatformViewRepresentable {
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         view.enableSetNeedsDisplay = false
         view.isPaused = false
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         view.contentScaleFactor = UIScreen.main.scale
         view.autoResizeDrawable = true
         view.preferredFramesPerSecond = max(60, min(120, UIScreen.main.maximumFramesPerSecond))
@@ -829,7 +829,7 @@ final class LiquidGlassTabBarRenderer: NSObject, MTKViewDelegate {
         engine.onWake = { [weak self] in
             self?.wake()
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleDidBecomeActive),
@@ -846,7 +846,7 @@ final class LiquidGlassTabBarRenderer: NSObject, MTKViewDelegate {
     }
 
     deinit {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         NotificationCenter.default.removeObserver(self)
         #endif
     }
@@ -893,7 +893,7 @@ final class LiquidGlassTabBarRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @objc private func handleDidBecomeActive() {
         engine.wake()
     }
@@ -945,7 +945,7 @@ final class LiquidGlassTabBarRenderer: NSObject, MTKViewDelegate {
         ctx.clear(CGRect(x: 0, y: 0, width: pw, height: ph))
         ctx.translateBy(x: 0, y: CGFloat(ph))
         ctx.scaleBy(x: scale, y: -scale)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIGraphicsPushContext(ctx)
         draw(ctx)
         UIGraphicsPopContext()
@@ -1014,7 +1014,7 @@ final class LiquidGlassTabBarRenderer: NSObject, MTKViewDelegate {
     }
 
     private func drawSymbol(_ name: String, cx: CGFloat, cy: CGFloat, pt: CGFloat) {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let cfg = UIImage.SymbolConfiguration(pointSize: pt, weight: .semibold)
             .applying(UIImage.SymbolConfiguration.preferringMonochrome())
         let image = (UIImage(systemName: "\(name).fill", withConfiguration: cfg)

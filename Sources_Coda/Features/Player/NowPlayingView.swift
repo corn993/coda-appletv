@@ -1,6 +1,6 @@
 import SwiftUI
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 // SPDX-License-Identifier: GPL-3.0-only
 // Motion adapted from youshen2/MeloX at 09713edb847a0f0a3515a34f779cc630d4fe5985:
 // NowPlayingMotionSpec.swift and the shared overlay in NowPlayingView.swift.
@@ -45,14 +45,14 @@ struct NowPlayingView: View {
     #if os(macOS)
     @EnvironmentObject private var artworkStore: NowPlayingArtworkStore
     #endif
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @Environment(\.dismissNowPlayingAction) private var dismissNowPlayingAction
     @Environment(\.dismissNowPlayingThenAction) private var dismissNowPlayingThenAction
     #endif
 
     @Environment(\.accessibilityReduceMotion) private var reducePlayerMotion
     @ScaledMetric(relativeTo: .title3) private var iPadMetadataHeight: CGFloat = 56
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     // Restore the last explicit lyric/artwork choice across presentations and launches.
     @AppStorage("player.singleColumnLyricsVisible") private var showsSingleColumnLyrics = true
     @State private var loadedArtwork = CachedImageState()
@@ -85,13 +85,13 @@ struct NowPlayingView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 NowPlayingTouchShield()
                     .ignoresSafeArea()
                 #endif
                 backdrop(size: geo.size)
 
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 if usesPortraitLayout(size: geo.size) {
                     portraitLayout(size: geo.size)
                 } else {
@@ -117,7 +117,7 @@ struct NowPlayingView: View {
             #endif
 
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         // The iPad player is an overlay. A preferredColorScheme would escape
         // to the app window, then flip the browsing page when this view exits.
         .environment(\.colorScheme, .dark)
@@ -125,12 +125,12 @@ struct NowPlayingView: View {
         #else
         .environment(\.colorScheme, .dark)
         #endif
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .modifier(OfflinePlaybackAlert(player: player, onDownloads: { openTrackDestination(.downloaded) },
             enabled: player.showNowPlaying))
         .modifier(MeteredDownloadAlert(enabled: player.showNowPlaying))
         #endif
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .task(id: currentArtworkURL) {
             await loadArtwork()
         }
@@ -163,7 +163,7 @@ struct NowPlayingView: View {
     }
 
     private func close() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if let dismissNowPlayingAction {
             dismissNowPlayingAction()
         } else {
@@ -177,7 +177,7 @@ struct NowPlayingView: View {
     }
 
     private func openTrackDestination(_ destination: Destination) {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if UIDevice.current.userInterfaceIdiom == .pad,
            player.showNowPlaying,
            let dismissThen = dismissNowPlayingThenAction {
@@ -207,7 +207,7 @@ struct NowPlayingView: View {
     }
 
     private func backdrop(size: CGSize) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let immersive = showsMotionCover(size: size)
         #else
         let immersive = false
@@ -216,7 +216,7 @@ struct NowPlayingView: View {
         return NowPlayingFluidBackground(artwork: artworkImage, artworkKey: player.currentTrack?.album.picUrl,
                                          colors: colors, playing: player.isPlaying && !immersive)
             .environment(\.colorScheme, backgroundColorScheme)
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .overlay {
                 if let cover = motionCover.cover, usesPortraitLayout(size: size) {
                     // Mounted but paused behind the lyrics, so returning to the
@@ -233,7 +233,7 @@ struct NowPlayingView: View {
             #endif
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private struct MotionCoverRequest: Equatable {
         let trackID: Int?
         let enabled: Bool
@@ -323,7 +323,7 @@ struct NowPlayingView: View {
     private func controlLayer<Content: View>(animated: Bool, offset: CGFloat,
                                              showDelay: Double, hideDelay: Double,
                                              @ViewBuilder content: () -> Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if animated {
             portraitControlLayer(offset: offset, showDelay: showDelay, hideDelay: hideDelay, content: content)
         } else {
@@ -336,7 +336,7 @@ struct NowPlayingView: View {
 
     @ViewBuilder
     private func regularLayout(size: CGSize) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if UIDevice.current.userInterfaceIdiom == .phone {
             phoneRegularLayout(size: size)
         } else {
@@ -348,7 +348,7 @@ struct NowPlayingView: View {
     }
 
     private func usesPortraitLayout(size: CGSize) -> Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return size.width < 600 || size.height > size.width
         #else
         return false
@@ -357,7 +357,7 @@ struct NowPlayingView: View {
 
     private func singleColumnTrackHeader(width: CGFloat) -> some View {
         HStack(spacing: 12) {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             portraitArtworkLink(size: 72, expanded: false)
             #else
             artworkView(size: 72, cornerRadius: 12)
@@ -378,7 +378,7 @@ struct NowPlayingView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// Shared vertical composition for iPad portrait and iPhone. The viewport
     /// reuses the landscape panels while the controls keep their own space.
     private func portraitLayout(size: CGSize) -> some View {
@@ -909,7 +909,7 @@ struct NowPlayingView: View {
         .frame(width: size.width, height: size.height, alignment: .top)
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// iPhone landscape: the left column only carries the artwork and song
     /// actions; the right column mirrors portrait, with the playback controls
     /// floating over the lyrics and fading out after 3s of inactivity.
@@ -1195,7 +1195,7 @@ struct NowPlayingView: View {
                                trackHeight: CGFloat = NowPlayingSliderStyle.trackHeight) -> some View {
         HStack(spacing: Theme.Spacing.control) {
             Image(systemName: "speaker.fill").font(.system(size: 13))
-            #if os(iOS) && !targetEnvironment(simulator)
+            #if os(iOS) || os(tvOS) && !targetEnvironment(simulator)
             IOSSystemVolumeSlider(trackHeight: trackHeight, showsLevelIcon: true).frame(height: rowHeight)
             #else
             // The simulator has no system volume route (MPVolumeView shows
@@ -1258,7 +1258,7 @@ struct NowPlayingView: View {
     private func artworkView(size: CGFloat, cornerRadius: CGFloat? = nil,
                              swipesTracks: Bool = false) -> some View {
         Group {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             if swipesTracks, player.currentTrack != nil {
                 swipeableArtwork(size: size, cornerRadius: cornerRadius)
             } else {
@@ -1270,7 +1270,7 @@ struct NowPlayingView: View {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// Landscape artwork: swipe left/right to skip, tap to open the album.
     private func swipeableArtwork(size: CGFloat, cornerRadius: CGFloat?) -> some View {
         let album = player.currentTrack?.album
@@ -1356,7 +1356,7 @@ struct NowPlayingView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: Theme.Spacing.control) {
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 if player.lyricsLoadFailed {
                     Text("歌词加载失败")
                         .foregroundStyle(.white.opacity(0.6))
@@ -1450,7 +1450,7 @@ private struct ActiveKaraokeLyricText: View {
     @Environment(\.nowPlayingLyricsPresented) private var lyricsPresented
 
     private var allowsAnimation: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         // KaraokeLineView suspends on didEnterBackground and resumes on
         // didBecomeActive itself. On iPadOS 16 the scenePhase environment
         // inside the equatable lyric row stays `.background` after returning,
@@ -1684,7 +1684,7 @@ struct NowPlayingTrackMoreMenu: View {
         if showsLyricsAdjustment {
             lyricsTimingControls
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         Divider()
         SleepTimerMenu(player: player)
         #endif
@@ -1723,7 +1723,7 @@ struct NowPlayingTrackMoreMenu: View {
             Label("复制链接", systemImage: "link")
         }
 
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         Divider()
         SleepTimerMenu(player: player)
         #endif
@@ -1759,7 +1759,7 @@ struct NowPlayingTrackMoreMenu: View {
                       systemImage: player.repeatMode == .one ? "repeat.1" : "repeat")
             }
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         Button {
             player.activePanel = player.activePanel == .queue ? nil : .queue
         } label: {
@@ -1771,7 +1771,7 @@ struct NowPlayingTrackMoreMenu: View {
 
     @ViewBuilder
     private var lyricsTimingControls: some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if #available(iOS 16.4, *) {
             lyricsTimingButtons.menuActionDismissBehavior(.disabled)
         } else {
@@ -1820,7 +1820,7 @@ struct NowPlayingTrackMoreMenu: View {
     }
     #endif
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private var lyricsTimingButtons: some View {
         ControlGroup {
             Button {
@@ -1928,7 +1928,7 @@ struct NowPlayingScrubber: View {
             let elapsed = position.isFinite ? max(position, 0) : clock.progress
             let fraction = duration.isFinite && duration > 0 ? min(elapsed / duration, 1) : 0
             scrubber(fraction: fraction, elapsed: elapsed, size: geo.size)
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 // iOS 16: a finger's ~30pt contact radius on the quality badge
                 // reaches the seek bar right above it, so the touch lands on
                 // the slider (which ignores touches starting outside it) and
@@ -2104,7 +2104,7 @@ private struct LyricsSourceMenu: View {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 private struct PortraitControlsHeightKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {

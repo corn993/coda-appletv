@@ -39,7 +39,7 @@ struct ListeningReportShareSheet: View {
             .padding(Theme.Spacing.group)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle("分享听歌报告")
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {

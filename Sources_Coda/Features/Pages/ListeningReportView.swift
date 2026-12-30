@@ -61,7 +61,7 @@ struct ListeningReportView: View {
             .pageHeaderTopPadding(Theme.Spacing.component)
             PlayerClearanceSpacer()
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         #endif

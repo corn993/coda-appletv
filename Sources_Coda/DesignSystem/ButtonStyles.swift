@@ -64,7 +64,7 @@ enum PulsePress {
     static let pulseDuration: Duration = .milliseconds(110)
     /// Opening actions wait this long so the dip is seen before the push.
     /// macOS shows presses through hover and mouse-down, so it opens at once.
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     static let openDelay: Duration = .milliseconds(90)
     #else
     static let openDelay: Duration = .zero

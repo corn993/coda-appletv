@@ -108,7 +108,7 @@ private struct RecentsList: View {
         .loadingCrossfade(isLoading && records.isEmpty)
         .musicLibraryArtworkBackground(records.first?.song.album.picUrl)
         .musicLibraryNavigationTitle(String(localized: "最近播放"), enabled: trackLayout.usesPanel)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .panelRefresh(key: "recents:\(provider?.rawValue ?? "local"):\(userID)") { await load(force: $0) }
@@ -285,7 +285,7 @@ private struct CloudList: View {
         .loadingCrossfade(isLoading && isEmpty)
         .musicLibraryArtworkBackground(tracks.first?.album.picUrl)
         .musicLibraryNavigationTitle(String(localized: "音乐云盘"), enabled: trackLayout.usesPanel)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .filePickerHost(filePicker)

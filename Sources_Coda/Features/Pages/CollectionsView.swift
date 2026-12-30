@@ -50,12 +50,12 @@ struct CollectionsView: View {
     @ObservedObject private var mode = AggregateMode.shared
     @EnvironmentObject private var settings: SettingsManager
     @Environment(\.openDestination) private var openDestination
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
     private var isPhone: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIDevice.current.userInterfaceIdiom == .phone
         #else
         false
@@ -63,7 +63,7 @@ struct CollectionsView: View {
     }
 
     private var isLandscapePhone: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         isPhone && verticalSizeClass == .compact
         #else
         false
@@ -79,7 +79,7 @@ struct CollectionsView: View {
         wall
         .background(trackLayout.background)
         .musicLibraryNavigationTitle(String(localized: "我的收藏"), enabled: false)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .onAppear { dropMissingPlatform() }
@@ -373,7 +373,7 @@ struct LibrarySectionView: View {
         }
         .loadingCrossfade(isLoading && isEmpty)
         .navigationTitle(section == .createdPlaylists ? account.provider.playlistSectionTitle : section.title)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .panelRefresh(key: "library-section:\(section):\(account.authenticatedAccountID.map(String.init) ?? "guest")") {

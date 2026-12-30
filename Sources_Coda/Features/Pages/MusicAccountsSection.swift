@@ -26,7 +26,7 @@ struct MusicAccountsSection: View {
     @ObservedObject private var aggregate = AggregateMode.shared
     @ObservedObject var presentation: MusicAccountsPresentation
     @ObservedObject private var reordering = SettingsReordering.shared
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// The settings Form's edit mode: while active, List shows its native reorder grips.
     @Environment(\.editMode) private var editMode
     private var isReordering: Bool { editMode?.wrappedValue.isEditing == true && reordering.target == .accounts }
@@ -53,7 +53,7 @@ struct MusicAccountsSection: View {
 
     /// Cards fill the row's width so their edges line up with the action rows below.
     private static var cardInsets: EdgeInsets {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0)
         #else
         EdgeInsets(top: 5, leading: 12, bottom: 5, trailing: 12)
@@ -72,7 +72,7 @@ struct MusicAccountsSection: View {
                     .deleteDisabled(true)
                     .disabled(manager.isSwitching)
             }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .onMove { offsets, destination in
                 var entries = AccountCardEntry.all
                 entries.move(fromOffsets: offsets, toOffset: destination)
@@ -146,7 +146,7 @@ struct MusicAccountsSection: View {
     private func setReordering(_ on: Bool) {
         withAnimation {
             reordering.target = on ? .accounts : nil
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             editMode?.wrappedValue = on ? .active : .inactive
             #endif
         }

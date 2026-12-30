@@ -123,7 +123,7 @@ struct TrackRow: View {
     // Native cells retain this view graph when rebound to another song. Scope
     // transient state and asynchronous completions to the song they belong to.
     @State private var hoveredTrackID: Int?
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// The song whose row is showing the tap highlight (cell-reuse safe).
     @State private var tapHighlightTrackID: Int?
     @State private var tapHighlightTask: Task<Void, Never>?
@@ -170,7 +170,7 @@ struct TrackRow: View {
     private var isPlayable: Bool { playability == .playable || isOffline }
     private var needsNetwork: Bool { downloadState.needsNetwork }
     private var showsArtwork: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return true
         #else
         return style != .albumTrack
@@ -179,7 +179,7 @@ struct TrackRow: View {
 
     private var hidesLeadingIndex: Bool {
         if chartRank != nil { return true }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return !highlightsTopRanks
         #else
         return !highlightsTopRanks
@@ -263,7 +263,7 @@ struct TrackRow: View {
         // Keep the row and its virtual scroll extent in agreement (#3).
         .frame(height: rowHeight)
         .opacity(isPlayable && !needsNetwork ? 1 : 0.45)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.standard, style: .continuous)
                 .fill(.primary.opacity(tapHighlightTrackID == track.id ? 0.08 : 0))
@@ -288,7 +288,7 @@ struct TrackRow: View {
         .contextMenu { contextMenuItems }
         .onChange(of: track.id) { _ in
             hoveredTrackID = nil
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             tapHighlightTask?.cancel()
             tapHighlightTask = nil
             tapHighlightTrackID = nil
@@ -296,7 +296,7 @@ struct TrackRow: View {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// Table-cell style select-then-fade, since the row is a tap gesture and
     /// has no pressed state of its own.
     private func flashTapHighlight() {
@@ -321,7 +321,7 @@ struct TrackRow: View {
 
     @ViewBuilder
     private var artwork: some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         Button(action: onPlay) {
             artworkImage
         }
@@ -358,7 +358,7 @@ struct TrackRow: View {
 
     @ViewBuilder
     private var artistLinks: some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         Text(track.artistNames)
             .font(Theme.Typography.secondary)
             .foregroundStyle(.secondary)
@@ -739,7 +739,7 @@ final class SpectrumBarsView: PlatformView {
 
     deinit {
         timer?.invalidate()
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let center = NotificationCenter.default
         for observer in backgroundObservers { center.removeObserver(observer) }
         #endif
@@ -1043,7 +1043,7 @@ struct TrackListView: View {
     }
 
     private var separatorLeadingInset: CGFloat {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return Theme.Layout.trackRowHorizontalInset + Theme.Layout.trackArtworkSize * UIFontMetrics(forTextStyle: .body).scaledValue(for: 1) + Theme.Spacing.control
         #else
         return 10 + 48 + 12
@@ -1087,7 +1087,7 @@ struct AddToPlaylistSheet: View {
 
     var body: some View {
         sheetContent
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             #endif
@@ -1095,7 +1095,7 @@ struct AddToPlaylistSheet: View {
 
     @ViewBuilder
     private var sheetContent: some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if #available(iOS 16.4, *) {
             content.presentationBackground(Theme.barMaterial)
         } else {
@@ -1108,7 +1108,7 @@ struct AddToPlaylistSheet: View {
 
     private var content: some View {
         AddToPlaylistContent(track: track) { dismiss() }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             #else
             .frame(width: 440, height: 540)

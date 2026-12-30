@@ -128,7 +128,7 @@ struct NavigationIcon: View {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 extension LibraryStackIcon {
     /// Template bitmap for system tab bars, which only accept images.
     @MainActor static let tabBarImage: UIImage = {

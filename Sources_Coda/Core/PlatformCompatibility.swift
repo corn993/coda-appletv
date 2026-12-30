@@ -106,7 +106,7 @@ public enum Platform {
     }
 
     public static var pasteboardString: String? {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return UIPasteboard.general.string
         #else
         return nil
@@ -114,7 +114,7 @@ public enum Platform {
     }
 
     public static func copyToPasteboard(string: String) {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIPasteboard.general.string = string
         #endif
     }

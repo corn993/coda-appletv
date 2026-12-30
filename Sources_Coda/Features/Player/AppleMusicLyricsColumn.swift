@@ -12,7 +12,7 @@ extension EnvironmentValues {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 
 struct NowPlayingLyricsInterface {
@@ -54,7 +54,7 @@ struct AppleMusicLyricsColumn: View {
     @ObservedObject private var cursor = PlayerService.shared.lyricsCursor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.nowPlayingLyricsPresented) private var isPresented
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @Environment(\.nowPlayingLyricsInterface) private var lyricsInterface
     @Environment(\.nowPlayingLyricsInitialFocusPrepared) private var onInitialFocusPrepared
     #endif
@@ -174,7 +174,7 @@ struct AppleMusicLyricsColumn: View {
                             )
                         }
                     }
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .background {
                         // A background receives only unclaimed taps, which
                         // toggle the controls. Lyric buttons only seek.
@@ -216,7 +216,7 @@ struct AppleMusicLyricsColumn: View {
                 }
                 .onPreferenceChange(LyricsScrollOffset.self) { offset in
                     scrollGeometry.offset = offset
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     if let movement {
                         scrollGeometry.movingOffset = offset
                         if let offset, movement.hasArrived(at: offset) {
@@ -275,7 +275,7 @@ struct AppleMusicLyricsColumn: View {
                     // Wait for the scroll view to lay out before restoring position.
                     DispatchQueue.main.async {
                         follow(cursor.activeIndex, proxy: proxy, height: viewport.size.height, animated: false)
-                        #if os(iOS)
+                        #if os(iOS) || os(tvOS)
                         DispatchQueue.main.async { onInitialFocusPrepared?() }
                         #endif
                     }
@@ -345,7 +345,7 @@ struct AppleMusicLyricsColumn: View {
     }
 
     private func lyricsViewportMask(height: CGFloat) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let overlay = lyricsInterface.map { $0.isVisible ? $0.bottomOverlayHeight : 0 } ?? 0
         #else
         let overlay: CGFloat = 0
@@ -538,12 +538,12 @@ private final class LyricScrollGeometry: ObservableObject {
     var followedIndex: Int?
     var handledRevision: UInt?
     var offset: CGFloat?
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @Published var movingOffset: CGFloat?
     #endif
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 private struct LyricScrollMovement {
     let id = UUID()
     let duration: TimeInterval
@@ -644,7 +644,7 @@ private struct LyricSeekFeedback {
     let revision: UInt
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Bridges normalized scroll-offset tracking to iOS 16. Observing the
 /// existing scroll view avoids an extra recognizer competing with lyric taps.
 private struct LyricsInterfaceScrollObserver: UIViewRepresentable {
@@ -845,7 +845,7 @@ private struct AppleMusicLyricRow: View, Equatable {
 
     private var annotationFont: Font {
         let showsRomanization = settings.lyricsAnnotation == .romaji && line.romaji != nil
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let size = UIFont.preferredFont(forTextStyle: showsRomanization ? .callout : .title3).pointSize
         #else
         // Match iOS Callout and Title 3 at the default text size.

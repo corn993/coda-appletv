@@ -49,7 +49,7 @@ struct DownloadSourcePicker: View {
             .pageFormRows()
             .pageFormStyle()
             .navigationTitle("选择下载音源")
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {

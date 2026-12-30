@@ -71,7 +71,7 @@ private struct AboutUpdateRows: View {
             Label("启动时自动检查更新", systemImage: "clock.arrow.circlepath")
         }
         Button {
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             IOSUpdater.shared.check(interactive: true)
             #else
             updater.checkForUpdates()
@@ -131,7 +131,7 @@ struct AppIconImage: View {
         #endif
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private static let primaryIcon: UIImage? = {
         for key in ["CFBundleIcons", "CFBundleIcons~ipad"] {
             guard let icons = Bundle.main.object(forInfoDictionaryKey: key) as? [String: Any],
@@ -217,7 +217,7 @@ struct OpenSourceLicensesView: View {
         .pageFormStyle()
         .nativeTabBarScrolling()
         .navigationTitle("开源许可与致谢")
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .sheet(item: $document) { LegalDocumentSheet(document: $0) }
@@ -296,7 +296,7 @@ private struct LegalDocumentSheet: View {
                     .padding()
             }
             .navigationTitle(Text(verbatim: document.rawValue))
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {

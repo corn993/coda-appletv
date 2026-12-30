@@ -65,7 +65,7 @@ struct PlaylistDetailView: View {
     @State private var playlistName = ""
     @Environment(\.dismiss) private var dismiss
     @State private var searchFocused = false
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @State private var showSearch = false
     #endif
 
@@ -116,7 +116,7 @@ struct PlaylistDetailView: View {
     private var usesPhoneHeader: Bool { phoneLayout.isEnabled }
 
     private var supportsPlaylistSearch: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return true
         #else
         return false
@@ -124,7 +124,7 @@ struct PlaylistDetailView: View {
     }
 
     private var isSearchActive: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return supportsPlaylistSearch && showSearch
         #else
         return false
@@ -201,7 +201,7 @@ struct PlaylistDetailView: View {
                 SongCollectionSplitPage {
                     collectionHeader(detail)
                 } content: {
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     if isSearchActive && !usesPhoneHeader {
                         HStack(spacing: Theme.Spacing.tight) {
                             PlaylistSearchField(text: $model.filter, isFocused: $searchFocused)
@@ -283,7 +283,7 @@ struct PlaylistDetailView: View {
         .loadingCrossfade(model.isLoading)
         .modifier(DetailArtworkBackground(artworkURL: displayedDetail?.coverURL))
         .musicLibraryNavigationTitle(displayedDetail?.name ?? String(localized: "歌单"), enabled: true)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         #endif
@@ -390,7 +390,7 @@ struct PlaylistDetailView: View {
                     .padding(Theme.Spacing.page)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .presentationDetents([.medium, .large])
             #endif
         }

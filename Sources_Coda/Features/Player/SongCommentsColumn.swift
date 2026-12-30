@@ -194,7 +194,7 @@ struct SongCommentsColumn: View {
             }
             .padding(.vertical, Theme.Spacing.control)
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .scrollDismissesKeyboard(.interactively)
         #endif
         .refreshable { await model.reload() }
@@ -345,14 +345,14 @@ struct SongCommentsColumn: View {
 /// shorten themselves while the keyboard is over them.
 struct PlayerPanelKeyboardInset: ViewModifier {
     var enabled = true
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @State private var keyboardFrame = CGRect.null
     @State private var keyboardWindow = CGRect.zero
     #endif
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if enabled {
             GeometryReader { geometry in
                 content
@@ -374,7 +374,7 @@ struct PlayerPanelKeyboardInset: ViewModifier {
         #endif
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private func update(_ notification: Notification, hiding: Bool = false) {
         let info = notification.userInfo ?? [:]
         let duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25

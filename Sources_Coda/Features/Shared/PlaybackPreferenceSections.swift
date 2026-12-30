@@ -75,7 +75,7 @@ private struct QualitySliderRow: View {
     private var isActive: Bool { settings.usesCellularQuality == metered }
 
     private var title: String {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         metered ? String(localized: "蜂窝网络") : String(localized: "Wi-Fi")
         #else
         metered ? String(localized: "个人热点与低数据模式") : String(localized: "常规网络")

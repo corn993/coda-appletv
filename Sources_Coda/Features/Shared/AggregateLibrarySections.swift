@@ -97,7 +97,7 @@ struct PlatformPlaylistsView: View {
         }
         .loadingCrossfade(playlists.isEmpty && mode.loadingProviders.contains(provider))
         .navigationTitle(provider.name)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
     }
@@ -607,7 +607,7 @@ private struct LibraryPlaylistOrderSheet: View {
                     }
                 }
             }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .environment(\.editMode, .constant(.active))
             .navigationBarTitleDisplayMode(.inline)
             #endif

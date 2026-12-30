@@ -113,7 +113,7 @@ struct AddToPlaylistContent: View {
                 Image(systemName: "magnifyingglass")
                 TextField("搜索歌单", text: $query)
                     .textFieldStyle(.plain)
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .submitLabel(.search)
                     #endif
                 if !query.isEmpty {
@@ -142,7 +142,7 @@ struct AddToPlaylistContent: View {
                     }
                 }
             }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .scrollDismissesKeyboard(.interactively)
             #endif
         }
@@ -151,7 +151,7 @@ struct AddToPlaylistContent: View {
         .padding(.horizontal, isPlayerPanel && flushPanelEdges ? 0 : Theme.Layout.contentInset)
         .padding(.top, isPlayerPanel && flushPanelEdges ? 0 : Theme.Spacing.component)
         .padding(.bottom, isPlayerPanel && flushPanelEdges ? 0 : Theme.Spacing.small)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .modifier(PlayerPanelKeyboardInset(enabled: isPlayerPanel))
         #endif
         .disabled(isSaving)
@@ -266,7 +266,7 @@ struct AddToPlaylistContent: View {
                     .font(Theme.Typography.body.weight(.semibold))
                     .textFieldStyle(.plain)
                     .focused($isNameFocused)
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .submitLabel(.done)
                     #endif
                     .onSubmit { save() }

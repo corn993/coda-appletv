@@ -141,7 +141,7 @@ struct CardGrid<Content: View>: View {
     var fixedColumnWidth = true
     @ViewBuilder var content: () -> Content
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var isCompact: Bool { horizontalSizeClass == .compact }
     #else

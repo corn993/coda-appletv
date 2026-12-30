@@ -30,7 +30,7 @@ struct PhonePageLayout: DynamicProperty {
     var contentInset: CGFloat { isEnabled ? Theme.Spacing.phonePage : Theme.Layout.contentInset }
     @Environment(\.compactWindowLayout) private var compactWindowLayout
     var isEnabled: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         UIDevice.current.userInterfaceIdiom == .phone || compactWindowLayout
         #else
         compactWindowLayout
@@ -342,7 +342,7 @@ struct IOSMiniPlayerBar: View {
     private var expandGesture: some Gesture {
         DragGesture(minimumDistance: 8)
             .onEnded { value in
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 guard NowPlayingPresentationMetrics.shouldExpandFromMiniPlayer(
                     translation: value.translation.height,
                     predictedTranslation: value.predictedEndTranslation.height
@@ -357,7 +357,7 @@ struct IOSMiniPlayerBar: View {
     private func showNowPlaying() {
         // The bar stays visible while idle; there is no player page to open yet.
         guard player.hasCurrentTrack else { return }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if #available(iOS 18.0, *) {
             player.showNowPlaying = true
         } else {
@@ -414,7 +414,7 @@ struct LandscapeChromeBar: View {
     /// Clears the notch and the rounded corners on either side; a square screen
     /// (iPhone SE, no home indicator) needs only an ordinary margin.
     @MainActor static var sideInset: CGFloat {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let window = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
@@ -797,7 +797,7 @@ struct WideTopChromeBar: View {
 private struct MiniPlayerZoomSource: ViewModifier {
     let namespace: Namespace.ID?
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if let namespace { content.nowPlayingTransitionSource(in: namespace) } else { content }
         #else
         content

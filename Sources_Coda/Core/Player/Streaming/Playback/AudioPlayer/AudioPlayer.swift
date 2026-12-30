@@ -443,7 +443,7 @@ open class AudioPlayer {
         guard playerContext.internalState == .paused else { return }
         serializationQueue.sync {
             do {
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 // A suspended app may have lost its session while paused.
                 try AVAudioSession.sharedInstance().setActive(true)
                 #endif

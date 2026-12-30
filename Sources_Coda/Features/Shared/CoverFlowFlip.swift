@@ -573,7 +573,7 @@ private extension PlatformImage {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Hosts the turn above the live row.
 struct CoverFlowFlipHost: UIViewRepresentable {
     let flip: CoverFlowFlip

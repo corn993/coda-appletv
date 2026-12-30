@@ -1,4 +1,4 @@
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import Combine
 import CoreMotion
 import SwiftUI
@@ -281,7 +281,7 @@ extension UIWindow {
 }
 #endif
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 private extension UIInterfaceOrientationMask {
     init(_ orientation: UIInterfaceOrientation) {
         switch orientation {

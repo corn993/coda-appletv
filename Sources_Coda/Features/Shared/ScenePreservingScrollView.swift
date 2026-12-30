@@ -21,7 +21,7 @@ struct ScenePreservingScrollView<Content: View>: View {
     /// layout; it stays within the gap between a shelf and its header.
     private var verticalClearance: CGFloat { axes == .horizontal ? 8 : 0 }
     #endif
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @StateObject private var position: SceneScrollPosition
     @Environment(\.sceneScrollStore) private var scrollStore
     @Environment(\.sceneScrollPage) private var scrollPage
@@ -83,7 +83,7 @@ struct ScenePreservingScrollView<Content: View>: View {
         self.showsIndicators = showsIndicators
         self.isPrimaryContent = isPrimaryContent
         self.content = content
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         _position = StateObject(wrappedValue: SceneScrollPosition(label: "\(file):\(line)"))
         #endif
     }
@@ -91,7 +91,7 @@ struct ScenePreservingScrollView<Content: View>: View {
     var body: some View {
         ScrollView(axes, showsIndicators: showsIndicators) {
             content()
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 .background(SceneScrollProbe(position: position,
                     store: axes.contains(.vertical) ? scrollStore : nil, page: scrollPage,
                     isPrimaryContent: isPrimaryContent && axes == .vertical,
@@ -104,7 +104,7 @@ struct ScenePreservingScrollView<Content: View>: View {
         .padding(.leading, -leadingChromeOverflow)
         // Measured outside the negative padding: only attach when chrome overflow is active.
         .modifier(ChromeOverflowMinXReader(enabled: axes == .horizontal && allowsChromeOverflow, layoutMinX: $layoutMinX))
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .modifier(IPadScrollOverflow(enabled: allowsChromeOverflow))
         #elseif os(macOS)
         .modifier(DesktopScrollOverflow(enabled: allowsChromeOverflow))
@@ -145,7 +145,7 @@ private struct DesktopScrollOverflow: ViewModifier {
 }
 #endif
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 private struct IPadScrollOverflow: ViewModifier {
     let enabled: Bool
 
@@ -176,7 +176,7 @@ extension View {
 extension View {
     @ViewBuilder
     func nativeTabBarScrolling() -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         background(SceneScrollProbe(position: nil, store: nil, page: nil,
                                     isPrimaryContent: true, searchesDescendants: true))
         #else
@@ -185,7 +185,7 @@ extension View {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Owned above NavigationSplitView. iPadOS 16 can replace the entire detail
 /// subtree during app-switcher adaptation, including its SwiftUI StateObjects.
 final class SceneScrollPositionStore: ObservableObject {

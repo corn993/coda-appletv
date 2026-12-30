@@ -99,7 +99,7 @@ struct RunLogView: View {
         .pageFormStyle()
         .nativeTabBarScrolling()
         .navigationTitle("运行日志")
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await model.reload() }

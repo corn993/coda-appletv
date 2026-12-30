@@ -94,7 +94,7 @@ struct SyncSettingsSection: View {
         } label: {
             HStack {
                 Label(title, systemImage: systemImage)
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 Spacer()
                 #endif
                 if sync.manualActivity == activity { ProgressView().controlSize(.small) }
@@ -124,7 +124,7 @@ struct SyncSettingsSection: View {
         // Multiple selection on iOS, as for sources and plugins: re-signed
         // installs can leave a single-selection picker unresponsive. Never
         // `asCopy`: sync needs the folder itself, not a copy of it.
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let allowsMultipleSelection = true
         #else
         let allowsMultipleSelection = false

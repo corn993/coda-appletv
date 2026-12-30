@@ -28,7 +28,7 @@ extension View {
 
 private struct PageFormRows: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if UIDevice.current.userInterfaceIdiom == .pad {
             content.listRowBackground(Color(uiColor: .secondarySystemBackground))
         } else {
@@ -42,7 +42,7 @@ private struct PageFormRows: ViewModifier {
 
 private struct PageFormStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if UIDevice.current.userInterfaceIdiom == .pad {
             content
                 .formStyle(.grouped)

@@ -307,7 +307,7 @@ private final class CoverFlowMotion {
     var presented: CGFloat = 0
     var target: CGFloat = 0
     private var ticker = CoverFlowTicker()
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// Made on first use; SwiftUI builds and drops many of these.
     private lazy var feedback = UISelectionFeedbackGenerator()
     private var lastTick: CFTimeInterval = 0
@@ -332,7 +332,7 @@ private final class CoverFlowMotion {
 
     func tick(count: Int) {
         guard ticker.passes(presented, count: count) else { return }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         // A fast coast keeps single clicks apart instead of one long buzz.
         let now = CACurrentMediaTime()
         guard now - lastTick > 0.035 else { return }
@@ -345,7 +345,7 @@ private final class CoverFlowMotion {
     }
 
     @MainActor func prepareFeedback() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         feedback.prepare()
         #endif
     }

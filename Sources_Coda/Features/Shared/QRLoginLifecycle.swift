@@ -1,5 +1,5 @@
 import SwiftUI
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 
@@ -18,7 +18,7 @@ enum QRLoginForeground {
     /// Returns once the app is in the foreground again. Inactive counts as
     /// away: it is the first step of every app switch.
     static func wait() async throws {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         while UIApplication.shared.applicationState != .active {
             try await Task.sleep(for: .milliseconds(300))
         }
@@ -30,7 +30,7 @@ enum QRLoginForeground {
     /// another app, so the status is checked right away instead of after the
     /// rest of the interval.
     static func pause(seconds: Double) async throws {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let deadline = Date().addingTimeInterval(seconds)
         var wasAway = false
         while Date() < deadline {
@@ -50,7 +50,7 @@ enum QRLoginForeground {
     /// confirmed in the official app. The request is dropped and a transient
     /// error thrown, so the loop asks again at once with the same code.
     static func request<T>(_ operation: @escaping @MainActor () async throws -> T) async throws -> T {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         return try await withThrowingTaskGroup(of: T?.self) { group in
             group.addTask { @MainActor in try await operation() }
             group.addTask { @MainActor in
@@ -112,12 +112,12 @@ extension View {
 private struct QRLoginLifecycle: ViewModifier {
     let isPending: Bool
     let onActive: () -> Void
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     @State private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     #endif
 
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         content
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
                 guard isPending, backgroundTask == .invalid else { return }
@@ -135,7 +135,7 @@ private struct QRLoginLifecycle: ViewModifier {
         #endif
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private func endBackgroundTask() {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)

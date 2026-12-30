@@ -305,7 +305,7 @@ private final class MixCloudsView: PlatformView {
     /// corners need an offscreen pass on every frame of the scroll, which is
     /// what makes the featured row stutter on older iPads.
     private func observeScrolling() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         scrollObservations = []
         scrollSettle?.cancel()
         scrolling = false
@@ -384,7 +384,7 @@ private final class MixCloudsView: PlatformView {
     }
     #endif
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private func scrollMoved() {
         scrollSettle?.cancel()
         let settle = DispatchWorkItem { [weak self] in
@@ -482,7 +482,7 @@ private final class MixCloudsView: PlatformView {
     /// Still, rounded clouds are drawn once and reused while the card moves.
     private func updateRasterization() {
         let rasterize = cornerRadius > 0 && !flowing
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let host: CALayer? = layer
         let scale = max(1, traitCollection.displayScale)
         #else

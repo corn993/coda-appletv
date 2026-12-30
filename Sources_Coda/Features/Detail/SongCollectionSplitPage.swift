@@ -62,7 +62,7 @@ struct SongCollectionSplitPage<Sidebar: View, Content: View>: View {
                     PlayerClearanceSpacer()
                 }
             }
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .scrollDismissesKeyboard(.interactively)
             #endif
         } else {
@@ -92,7 +92,7 @@ struct SongCollectionSplitPage<Sidebar: View, Content: View>: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .scrollDismissesKeyboard(.interactively)
                     #endif
                     .environment(\.musicLibraryContentWidth, rightWidth)

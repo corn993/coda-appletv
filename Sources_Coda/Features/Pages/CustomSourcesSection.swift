@@ -333,7 +333,7 @@ struct CustomSourcesPresenter: ViewModifier {
         content
             .alert("在线导入", isPresented: $presentation.showsLinkPrompt) {
                 TextField("https://", text: $presentation.link)
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     #endif

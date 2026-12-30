@@ -1,7 +1,7 @@
 // CarPlayTemplateFactory.swift — Stateless CarPlay template builder.
 // Converts data models into CarPlay template elements, kept fully decoupled from data loading and lifecycle logic.
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import CarPlay
 import UIKit
 

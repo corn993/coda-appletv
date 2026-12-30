@@ -1,7 +1,7 @@
 // CarPlayConnector.swift — CarPlay lifecycle + template assembly + tap bridging.
 // The single public type in CodaCore, forwarded to by the app target's CarPlaySceneDelegate.
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import CarPlay
 import Combine
 import UIKit

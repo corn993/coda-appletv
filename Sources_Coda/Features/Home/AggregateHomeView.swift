@@ -142,7 +142,7 @@ private struct AggregateFeatureCard: View, Equatable {
         }
         // FeaturedCard already carries its own shared cached shadow.
         .buttonStyle(InteractiveCardStyle(showShadow: false))
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         // On iOS a button inside another's label may lose its taps.
         .overlay(alignment: .topTrailing) { playButton }
         #endif
@@ -168,7 +168,7 @@ private struct AggregateFeatureCard: View, Equatable {
 
     private func hover(_ hovering: Bool) {
         hoverExit?.cancel()
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         // Pencil hovering ends as the tip touches down; the button must outlive
         // that tap instead of letting it fall through to the card.
         if !hovering {
@@ -600,7 +600,7 @@ private struct AggregateSongsPage: View {
         .phoneCoverFlow(title: page.title, tracks: tracks, isLoading: isLoading && error == nil, cover: nil, source: .none, context: nil)
         .modifier(DetailArtworkBackground(artworkURL: tracks.first?.album.picUrl))
         .musicLibraryNavigationTitle(page.title, enabled: true)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         #endif

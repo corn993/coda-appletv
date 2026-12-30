@@ -34,7 +34,7 @@ struct SkeletonView: View {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// One repeating animation per placeholder instead of a 30 Hz TimelineView:
 /// pages show dozens of skeletons while loading, and re-running each body
 /// every frame competed with scrolling.

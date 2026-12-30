@@ -139,7 +139,7 @@ struct AlbumDetailView: View {
         .loadingCrossfade(album == nil && isLoading)
         .musicLibraryArtworkBackground(album?.picUrl)
         .musicLibraryNavigationTitle(album?.name ?? String(localized: "专辑"), enabled: true)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
     }
@@ -258,7 +258,7 @@ struct AlbumDetailView: View {
                     Text(album.description ?? "").padding(Theme.Spacing.phonePage)
                 }
                 .navigationTitle("专辑简介")
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
                 .toolbar {

@@ -49,7 +49,7 @@ struct IOSInlinePlaybackQueueView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .environment(\.editMode, .constant(.active))
             #endif
             .mask {

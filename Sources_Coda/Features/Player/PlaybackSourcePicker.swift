@@ -109,7 +109,7 @@ struct PlaybackSourcePicker: View {
             .pageFormRows()
             .pageFormStyle()
             .navigationTitle("音源优选")
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {

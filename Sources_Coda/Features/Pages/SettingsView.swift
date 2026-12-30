@@ -21,7 +21,7 @@ enum SettingsPage: Hashable {
 /// The settings root: account management in place, everything else one level down.
 struct SettingsView: View {
     @StateObject private var accountsPresentation = MusicAccountsPresentation()
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     /// Edit mode for the Form, read by the account cards.
     @State private var editMode: EditMode = .inactive
     #endif
@@ -66,7 +66,7 @@ struct SettingsView: View {
                 SettingsPageLink(page: .about, title: "关于", systemImage: "info.circle")
             }
         }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .environment(\.editMode, $editMode)
         #endif
         // Leaving settings ends any reordering.
@@ -183,7 +183,7 @@ struct SettingsPageHeader: View {
 private extension View {
     func settingsPageTitle(_ title: LocalizedStringKey) -> some View {
         navigationTitle(title)
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
     }
@@ -240,7 +240,7 @@ private struct GeneralSettingsPage: View {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private func toggle(_ title: LocalizedStringKey, detail: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {

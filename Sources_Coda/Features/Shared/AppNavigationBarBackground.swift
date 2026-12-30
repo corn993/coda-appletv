@@ -145,7 +145,7 @@ extension View {
 private struct AppRootNavigationTitle: ViewModifier {
     let title: String
     let tabRoot: Bool
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     var phoneLayout = PhonePageLayout()
     @Environment(\.phoneLandscapeChrome) private var phoneLandscapeChrome
     @Environment(\.appMainTitleHidden) private var mainTitleHidden
@@ -158,7 +158,7 @@ private struct AppRootNavigationTitle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             // Still named for pushed pages' back buttons.
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(drawsTitle ? .inline : .large)
@@ -205,7 +205,7 @@ private struct AppNavigationBarBackground: ViewModifier {
     #endif
     func body(content: Content) -> some View {
         titleTracking(content)
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .toolbarRole(.navigationStack)
             .toolbar(phoneLayout.isEnabled && !phoneLandscapeChrome ? .visible : .hidden, for: .navigationBar)
             .modifier(PhoneNavigationGlass(backgroundColor: pageBackground))
@@ -249,7 +249,7 @@ private struct AppNavigationBarBackground: ViewModifier {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Decorate the system bar on older releases; UIKit still owns layout,
 /// titles, buttons, scroll-edge transitions and the back gesture.
 private struct PhoneNavigationGlass: ViewModifier {

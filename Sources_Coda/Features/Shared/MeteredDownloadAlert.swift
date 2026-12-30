@@ -1,5 +1,5 @@
 import SwiftUI
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 
@@ -145,7 +145,7 @@ struct FollowsAppAppearance: ViewModifier {
         let scheme = settings.appearance.colorScheme ?? systemScheme
         content
             .environment(\.colorScheme, scheme)
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .preferredColorScheme(scheme)
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 systemScheme = Self.currentSystemScheme
@@ -159,7 +159,7 @@ struct FollowsAppAppearance: ViewModifier {
 
     /// The system's own appearance, which the player's dark override does not reach.
     static var currentSystemScheme: ColorScheme {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         return scene?.screen.traitCollection.userInterfaceStyle == .dark ? .dark : .light
         #else

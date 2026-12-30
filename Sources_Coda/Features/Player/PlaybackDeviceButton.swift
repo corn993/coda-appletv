@@ -1,11 +1,11 @@
 import AVKit
 import Combine
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import MediaPlayer
 #endif
 import SwiftUI
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// The device label follows the audio session's actual output, including AirPods
 /// and AirPlay. The picker covers the full label's tap area.
 struct CurrentPlaybackDeviceButton: View {

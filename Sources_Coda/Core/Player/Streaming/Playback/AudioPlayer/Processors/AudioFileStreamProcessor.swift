@@ -720,7 +720,7 @@ private func _converterCallback(
 // MARK: HardwareCodedClass method
 
 private func getHardwareCodecClassDescription(formatId: UInt32, classDesc: UnsafeMutablePointer<AudioClassDescription>) -> Bool {
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
         var size: UInt32 = 0
         let formatIdSize = UInt32(MemoryLayout.size(ofValue: formatId))
         var id = formatId

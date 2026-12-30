@@ -51,7 +51,7 @@ struct PlatformLoginSheet: View {
             .font(Theme.Typography.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         LoginQRCodeFrame(image: login.image) { EmptyView() }
         Text(login.status).font(Theme.Typography.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if let hint = login.singleDeviceHint {
             Text(hint)
                 .font(Theme.Typography.caption).foregroundStyle(.tertiary).multilineTextAlignment(.center)
@@ -98,7 +98,7 @@ private struct PhoneLoginForm: View {
                 TextField("手机号", text: $login.phone)
                     .textFieldStyle(.plain).font(Theme.Typography.body)
                     .focused($focus, equals: .phone)
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .keyboardType(.phonePad).textContentType(.telephoneNumber)
                     #endif
             }
@@ -108,7 +108,7 @@ private struct PhoneLoginForm: View {
                     .textFieldStyle(.plain).font(Theme.Typography.body)
                     .focused($focus, equals: .code)
                     .onSubmit { submit() }
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .keyboardType(.numberPad).textContentType(.oneTimeCode)
                     #endif
                 // Recomputed every second, so it keeps time while the app was away.

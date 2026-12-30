@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 import os.log
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
 #endif
 

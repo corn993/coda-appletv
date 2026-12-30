@@ -196,7 +196,7 @@ struct PluginsView: View {
         }
         .pageFormStyle()
         .navigationTitle("插件")
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .filePickerHost(fileImporter)
@@ -217,7 +217,7 @@ struct PluginInstallPresenter: ViewModifier {
         content
             .alert("从网址安装插件", isPresented: $flow.showsLinkPrompt) {
                 TextField("https://…/plugin.codaplugin", text: $flow.link)
-                    #if os(iOS)
+                    #if os(iOS) || os(tvOS)
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
                     #endif
@@ -395,7 +395,7 @@ struct PluginApprovalView: View {
             }
             .pageFormStyle()
             .navigationTitle(isUpdate ? "更新插件" : "安装插件")
-            #if os(iOS)
+            #if os(iOS) || os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
@@ -505,7 +505,7 @@ struct PluginDetailView: View {
             }
         }
         .navigationTitle(manager.plugin(pluginID)?.manifest.name.localized ?? String(localized: "插件"))
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
     }
@@ -715,13 +715,13 @@ struct PluginIndexesView: View {
         }
         .pageFormStyle()
         .navigationTitle("插件源")
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .refreshable { await manager.refreshIndexes() }
         .alert("添加插件源", isPresented: $showsAdd) {
             TextField("https://…/index.json", text: $address)
-                #if os(iOS)
+                #if os(iOS) || os(tvOS)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)
                 #endif

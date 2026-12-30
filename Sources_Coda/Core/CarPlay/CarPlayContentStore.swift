@@ -1,7 +1,7 @@
 // CarPlayContentStore.swift — CarPlay data loading layer.
 // Pure data logic with no CarPlay framework dependencies, so it can be unit tested standalone.
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import Foundation
 
 /// Backs the CarPlay templates with playlist / toplist / track data.

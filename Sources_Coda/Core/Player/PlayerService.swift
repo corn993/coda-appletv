@@ -302,7 +302,7 @@ final class PlayerService: ObservableObject {
 
     private let engine = AudioPlaybackEngine()
     private var lastPlaybackCheckpoint = ContinuousClock.now
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private let backgroundKeepAlive = BackgroundPlaybackKeepAlive()
     #endif
     /// The current wait for sound while playback is wanted: when it began, how
@@ -406,7 +406,7 @@ final class PlayerService: ObservableObject {
         }
         // The iPad uses the system volume control; avoid a second persisted
         // gain underneath it. Other layouts retain their in-app volume control.
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         volume = UIDevice.current.userInterfaceIdiom == .pad
             ? 1 : (UserDefaults.standard.object(forKey: "player.volume") as? Float ?? 0.8)
         #else
@@ -416,7 +416,7 @@ final class PlayerService: ObservableObject {
         repeatMode = UserDefaults.standard.string(forKey: "player.repeat")
             .flatMap(RepeatMode.init) ?? .off
 
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         do {
             try setSessionCategory(mixing: sessionMixesWithOthers)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -513,7 +513,7 @@ final class PlayerService: ObservableObject {
     var isScrubbing = false
 
     private static var appStateName: String {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         switch UIApplication.shared.applicationState {
         case .active: return "active"
         case .inactive: return "inactive"
@@ -525,7 +525,7 @@ final class PlayerService: ObservableObject {
         #endif
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(tvOS)
     private var wasPlayingBeforeInterruption = false
     private var sessionMixesWithOthers = SettingsManager.shared.mixWithOtherApps
     private var mixSettingObservation: AnyCancellable?
@@ -1200,7 +1200,7 @@ final class PlayerService: ObservableObject {
 
     private var clockSampleInterval: Duration {
         guard clockIsActive else { return .seconds(1) }
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         if UIApplication.shared.applicationState == .background {
             return .milliseconds(500)
         }
@@ -1215,7 +1215,7 @@ final class PlayerService: ObservableObject {
     }
 
     private func syncSpectrumSamplingEnabled() {
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         let visible = UIApplication.shared.applicationState != .background
         #else
         let visible = MainWindowVisibility.shared.isVisible
@@ -1227,7 +1227,7 @@ final class PlayerService: ObservableObject {
 
     private func superviseSoundGap() {
         let waiting = isPlaying && currentTrack != nil && engine.state != .playing
-        #if os(iOS)
+        #if os(iOS) || os(tvOS)
         backgroundKeepAlive.update(needed: waiting && UIApplication.shared.applicationState != .active)
         #endif
         if isPlaying, engine.state == .playing, stallRecoveries?.trackID == currentTrack?.id {
@@ -3093,7 +3093,7 @@ import os
 private let zzLog = Logger(subsystem: "wow.caicai.coda.zz", category: "seek")
 func zzTrace(_ m: String) { zzLog.notice("ZZ \(m, privacy: .public)") }
 
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 /// Holds the app awake in the background while playback is wanted but no
 /// song is producing sound: between songs the engine is torn down while the
 /// next source resolves and opens, and iOS suspends an app whose audio has
