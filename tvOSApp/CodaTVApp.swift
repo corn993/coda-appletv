@@ -27,7 +27,7 @@ private enum TVCrashReport {
                 let fd = open(kTVCrashPath, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
                 if fd >= 0 {
                     let header = "Signal: \(s)\nBacktrace:\n"
-                    _ = header.withCString { write(fd, $0, strlen($0)) }
+                    _ = header.withCString { Darwin.write(fd, $0, strlen($0)) }
                     var frames = [UnsafeMutableRawPointer?](repeating: nil, count: 48)
                     let count = backtrace(&frames, 48)
                     backtrace_symbols_fd(&frames, Int32(count), fd)
