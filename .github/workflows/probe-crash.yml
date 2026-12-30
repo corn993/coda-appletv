@@ -1,0 +1,65 @@
+name: Probe tvOS Simulator Crash
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+          BIN=$(find /tmp/xcodegen -type f -name xcodegen | head -n 1)
+          chmod +x "$BIN"
+          sudo cp "$BIN" /usr/local/bin/xcodegen
+          xcodegen generate --spec project.yml
+      - name: Build for tvOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CodaNativeTV.xcodeproj \
+            -scheme CodaNativeTV \
+            -configuration Debug \
+            -sdk appletvsimulator \
+            -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee simbuild.log
+      - name: Boot Apple TV and capture crash
+        run: |
+          set -x
+          xcrun simctl list devices available | grep -i "Apple TV" | head -20
+          UDID=$(xcrun simctl list devices available | grep -i "Apple TV" | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -n 1)
+          echo "SIM_UDID=$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=simbuild/Build/Products/Debug-appletvsimulator/CodaNativeTV.app
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.cloudmusictv.app
+          sleep 20
+          echo "=== PROCESS STATE ==="
+          xcrun simctl spawn "$UDID" launchctl list | grep -i cloudmusic || echo "APP_NOT_RUNNING"
+          echo "=== CRASH REPORTS ==="
+          mkdir -p simlogs
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -name "*.ips" -newermt "-10 minutes" 2>/dev/null | head -20 | while read f; do cp "$f" simlogs/; done
+          ls -la simlogs/
+          echo "=== SIM SYSTEM LOG (app/Exception/Crash) ==="
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "CodaNativeTV" OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "crash"' 2>&1 | tail -200 > simlogs/system.log || true
+          tail -80 simlogs/system.log || true
+      - name: Upload simulator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-crash-logs
+          path: |
+            simlogs/
+            simbuild.log
+          if-no-files-found: warn
