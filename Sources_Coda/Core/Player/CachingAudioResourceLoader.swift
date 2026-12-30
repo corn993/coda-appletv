@@ -234,6 +234,17 @@ final class CachingAudioResourceLoader: NSObject {
         }
     }
 
+    /// 百度网盘 dlink 要求 User-Agent 为 pan.baidu.com，其余CDN保持默认请求头
+    private func baiduAwareRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        if let host = url.host?.lowercased(), host.contains("baidu") {
+            request.setValue(BaiduOpenPlatform.downloadUA, forHTTPHeaderField: "User-Agent")
+            request.setValue("https://pan.baidu.com/", forHTTPHeaderField: "Referer")
+        }
+        return request
+    }
+
     private func startLoading(_ loadingRequest: AVAssetResourceLoadingRequest) {
         guard !cancelled else {
             loadingRequest.finishLoading(with: CancellationError())
@@ -283,8 +294,7 @@ final class CachingAudioResourceLoader: NSObject {
             fail(pending, with: CachingAudioResourceLoaderError.unexpectedContentRange(nil))
             return
         }
-        var request = URLRequest(url: remoteURL)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
+        var request = baiduAwareRequest(remoteURL)
         let rangeValue: String
         if pending.requestsAllDataToEnd {
             rangeValue = "bytes=\(pending.requestedOffset)-"
@@ -314,8 +324,7 @@ final class CachingAudioResourceLoader: NSObject {
     }
 
     private func startNetworkRequest(for scheduledRange: ByteRangePlanner.ScheduledRange) {
-        var request = URLRequest(url: remoteURL)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
+        var request = baiduAwareRequest(remoteURL)
         request.setValue(
             "bytes=\(scheduledRange.range.lowerBound)-\(scheduledRange.range.upperBound - 1)",
             forHTTPHeaderField: "Range"
@@ -331,8 +340,7 @@ final class CachingAudioResourceLoader: NSObject {
         guard let pendingRange = pending.range,
               pending.deliveredOffset < pendingRange.upperBound else { return }
         let range = pending.deliveredOffset..<pendingRange.upperBound
-        var request = URLRequest(url: remoteURL)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
+        var request = baiduAwareRequest(remoteURL)
         request.setValue("bytes=\(range.lowerBound)-\(range.upperBound - 1)", forHTTPHeaderField: "Range")
         let task = session.dataTask(with: request)
         let networkTask = NetworkTask(range: range, directPendingRequestID: id)
@@ -678,7 +686,7 @@ final class CachingAudioResourceLoader: NSObject {
     }
 
     private func redirectToRemoteAsset(_ loadingRequest: AVAssetResourceLoadingRequest) {
-        let redirectRequest = URLRequest(url: remoteURL)
+        let redirectRequest = baiduAwareRequest(remoteURL)
         guard let redirectResponse = HTTPURLResponse(
             url: loadingRequest.request.url ?? assetURL,
             statusCode: 302,

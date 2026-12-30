@@ -10,6 +10,7 @@ enum SettingsPage: Hashable {
     #endif
     case autoMix
     case customSources
+    case baiduDrive
     case plugins
     case storage
     case sync
@@ -52,6 +53,14 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink(value: Destination.settings(.baiduDrive)) {
+                    HStack {
+                        Label("百度网盘", systemImage: "cloud")
+                        Spacer()
+                        Text(BaiduDriveStore.shared.isSignedIn ? "已授权" : "未授权")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 SettingsPageLink(page: .customSources, title: "自定义源管理", systemImage: "waveform.badge.plus")
                 PluginsSettingsLink()
             }
@@ -86,6 +95,7 @@ struct SettingsPageView: View {
         #endif
         case .autoMix: AutoMixSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
+        case .baiduDrive: BaiduDriveView()
         #if canImport(WebKit)
         case .plugins: PluginsView()
         #else

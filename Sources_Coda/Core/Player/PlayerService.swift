@@ -1643,6 +1643,15 @@ final class PlayerService: ObservableObject {
                                 skipsLocalCopies: Bool = false,
                                 resumeAt: TimeInterval = 0) async {
         let goal = QualityRace.Goal.current
+        // 百度网盘曲库：直连开放平台 dlink（带 access_token + pan.baidu.com UA），
+        // 跳过在线音源匹配，其余播放队列/歌词/封面仍走 Coda 原生链路。
+        if let baiduURL = await BaiduDriveStore.shared.streamURL(for: track) {
+            guard generation == resolveGeneration else { return }
+            await loadResolvedURL(track, url: baiduURL,
+                                  durationMS: track.durationMS > 0 ? track.durationMS : nil,
+                                  generation: generation, resumeAt: resumeAt)
+            return
+        }
         let cacheEnabled = SettingsManager.shared.enableAudioCache && !skipsLocalCopies
         // A stream found by a fresh resolution is the best the sources had
         // for the goal; one found after a source failed may not be.
