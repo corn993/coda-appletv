@@ -56,10 +56,10 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           mkdir -p preview
           shoot() {
-            name="$1"; screen="$2"; demo="$3"; wait="$4"
+            name="$1"; screen="$2"; demo="$3"; wait="$4"; autoplay="${5:-}"
             xcrun simctl terminate "$UDID" com.cloudmusictv.app >/dev/null 2>&1 || true
             sleep 1
-            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" SIMCTL_CHILD_CODA_TV_MEDIA_TEST="$demo" \
+            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" SIMCTL_CHILD_CODA_TV_MEDIA_TEST="$demo" SIMCTL_CHILD_CODA_TV_AUTOPLAY="$autoplay" \
               xcrun simctl launch "$UDID" com.cloudmusictv.app || true
             # 终止旧进程后 SpringBoard 回到主屏可能比新进程启动慢，再激活一次确保 App 在前台
             sleep 1.5
@@ -70,6 +70,7 @@ jobs:
           }
           set +x
           shoot home "" "" 6
+          shoot homeplay "" "1" 7 "1"
           shoot settings "settings" "" 4
           shoot source "source" "1" 4
           shoot lyrics "lyrics" "1" 14

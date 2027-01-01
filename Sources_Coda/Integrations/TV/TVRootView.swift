@@ -81,6 +81,10 @@ public struct TVRootView: View {
             default: screen = .home
             }
         }
+        // 仅用于 CI 截图：主页直接开始播放演示曲目，以便截到底部迷你播放条
+        if env["CODA_TV_AUTOPLAY"] == "1", player.currentTrack == nil {
+            TVDemo.launch(player: player)
+        }
     }
 }
 
@@ -164,7 +168,7 @@ struct TVHomeView: View {
     private var songs: [BaiduSong] { store.songs }
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
             VStack(spacing: 0) {
                 topBar
@@ -174,7 +178,14 @@ struct TVHomeView: View {
                     libraryContent
                 }
             }
+            if player.currentTrack != nil {
+                TVMiniPlayerBar(player: player, coverURL: currentCoverURL, onOpenPlayer: onOpenPlayer)
+                    .padding(.horizontal, TVStyle.pagePadding)
+                    .padding(.bottom, 26)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .animation(.easeOut(duration: 0.22), value: player.currentTrack?.id)
         .ignoresSafeArea(edges: .bottom)
         .task(id: player.currentTrack?.id) { await refreshCurrentCover() }
     }
@@ -216,21 +227,6 @@ struct TVHomeView: View {
             }
 
             Spacer()
-
-            if player.currentTrack != nil {
-                Button {
-                    onOpenPlayer()
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
-                        Text(player.currentTrack?.name ?? "正在播放")
-                            .lineLimit(1)
-                            .frame(maxWidth: 260, alignment: .leading)
-                    }
-                }
-                .buttonStyle(TVPillButtonStyle())
-                .tvCustomFocus()
-            }
 
             Button {
                 onOpenBaidu()
@@ -308,7 +304,7 @@ struct TVHomeView: View {
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 8)
-            .padding(.bottom, 80)
+            .padding(.bottom, player.currentTrack != nil ? 156 : 80)
         }
     }
 
