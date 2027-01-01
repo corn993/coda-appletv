@@ -1,0 +1,377 @@
+#if os(tvOS)
+import SwiftUI
+
+enum TVScreen: Equatable {
+    case home
+    case nowPlaying
+    case settings
+    case baiduSettings
+}
+
+/// tvOS 端入口：原始 Coda 的 iPhone/iPad 界面依赖触摸与插件账号体系，
+/// 在 Apple TV 上由这套遥控器可聚焦的原生界面承载同样的曲库/播放/歌词/设置能力。
+public struct TVRootView: View {
+    @ObservedObject private var store = BaiduDriveStore.shared
+    @ObservedObject private var player = PlayerService.shared
+    @State private var screen: TVScreen = .home
+
+    public init() {}
+
+    public var body: some View {
+        ZStack {
+            switch screen {
+            case .home:
+                TVHomeView(store: store, player: player,
+                           onOpenSettings: { screen = .settings },
+                           onOpenBaidu: { screen = .baiduSettings },
+                           onOpenPlayer: { screen = .nowPlaying },
+                           onPlay: { play($0) })
+            case .nowPlaying:
+                TVNowPlayingView(player: player, store: store, onClose: { screen = .home })
+            case .settings:
+                TVSettingsView(store: store, initialRoute: .root, onClose: { screen = .home })
+            case .baiduSettings:
+                TVSettingsView(store: store, initialRoute: .baidu, onClose: { screen = .home })
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear(perform: applyLaunchArguments)
+        .onChange(of: player.currentTrack?.id) { _ in
+            // 通过系统「正在播放」或播放队列切歌时，若正在播放页已打开则保持同步
+        }
+    }
+
+    private func play(_ song: BaiduSong) {
+        let tracks = store.tracks
+        guard let track = tracks.first(where: { $0.id == song.trackID }) else { return }
+        player.play(tracks: tracks, source: .cloud, startAt: track)
+        screen = .nowPlaying
+    }
+
+    /// 仅用于 CI 截图/调试：CODA_TV_SCREEN=settings|baidu|nowplaying
+    private func applyLaunchArguments() {
+        let env = ProcessInfo.processInfo.environment
+        if let raw = env["CODA_TV_SCREEN"]?.lowercased() {
+            switch raw {
+            case "settings": screen = .settings
+            case "baidu", "baidusettings": screen = .baiduSettings
+            case "nowplaying":
+                if let first = store.songs.first {
+                    play(first)
+                    return
+                }
+                if let demo = ProcessInfo.processInfo.environment["CODA_TV_DEMO"] {
+                    _ = demo
+                    TVDemo.launch(player: player)
+                    screen = .nowPlaying
+                }
+            default: screen = .home
+            }
+        }
+    }
+}
+
+/// CI 预览用的演示数据（仅当进程环境变量 CODA_TV_DEMO=1 时注入，不影响正常使用）。
+enum TVDemo {
+    static var isEnabled: Bool { ProcessInfo.processInfo.environment["CODA_TV_DEMO"] == "1" }
+
+    static var songs: [BaiduSong] {
+        [
+            BaiduSong(fsID: "demo-1", path: "/demo/1.mp3", name: "晴天", artist: "周杰伦", album: "叶惠美",
+                      durationMS: 269_000, thumbnailURL: nil, lrcFsID: nil),
+            BaiduSong(fsID: "demo-2", path: "/demo/2.mp3", name: "2002年的第一场雪", artist: "刀郎", album: "2002年的第一场雪",
+                      durationMS: 265_000, thumbnailURL: nil, lrcFsID: nil),
+            BaiduSong(fsID: "demo-3", path: "/demo/3.mp3", name: "海阔天空", artist: "Beyond", album: "乐与怒",
+                      durationMS: 326_000, thumbnailURL: nil, lrcFsID: nil)
+        ]
+    }
+
+    @MainActor
+    static func launch(player: PlayerService) {
+        let songs = TVDemo.songs
+        let tracks = songs.map { $0.makeTrack() }
+        player.play(tracks: tracks, source: .cloud, startAt: tracks.first)
+    }
+}
+
+// MARK: - 音乐库主页
+
+struct TVHomeView: View {
+    @ObservedObject var store: BaiduDriveStore
+    @ObservedObject var player: PlayerService
+    let onOpenSettings: () -> Void
+    let onOpenBaidu: () -> Void
+    let onOpenPlayer: () -> Void
+    let onPlay: (BaiduSong) -> Void
+
+    @FocusState private var focusedSongID: Int?
+
+    private var songs: [BaiduSong] { store.songs }
+
+    var body: some View {
+        ZStack {
+            TVAmbientBackdrop(artworkURL: player.currentTrack?.album.picUrl, intensity: 0.30)
+            VStack(spacing: 0) {
+                topBar
+                if songs.isEmpty {
+                    emptyState
+                } else {
+                    libraryContent
+                }
+            }
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    // MARK: 顶栏
+
+    private var topBar: some View {
+        HStack(spacing: 20) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(Theme.accentGradient)
+                Image(systemName: "music.note")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 50, height: 50)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("音乐库")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(statusLine)
+                    .font(.system(size: 19))
+                    .foregroundStyle(TVStyle.secondaryText)
+            }
+
+            Spacer()
+
+            if player.currentTrack != nil {
+                Button {
+                    onOpenPlayer()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
+                        Text(player.currentTrack?.name ?? "正在播放")
+                            .lineLimit(1)
+                            .frame(maxWidth: 260, alignment: .leading)
+                    }
+                }
+                .buttonStyle(TVPillButtonStyle())
+                .tvCustomFocus()
+            }
+
+            Button {
+                onOpenBaidu()
+            } label: {
+                Label("百度网盘", systemImage: "cloud.fill")
+            }
+            .buttonStyle(TVPillButtonStyle())
+            .tvCustomFocus()
+
+            Button {
+                onOpenSettings()
+            } label: {
+                Label("设置", systemImage: "gearshape.fill")
+            }
+            .buttonStyle(TVPillButtonStyle())
+            .tvCustomFocus()
+        }
+        .padding(.horizontal, TVStyle.pagePadding)
+        .padding(.top, 42)
+        .padding(.bottom, 18)
+    }
+
+    private var statusLine: String {
+        if store.isScanning { return "正在扫描网盘目录…" }
+        if songs.isEmpty {
+            return store.isSignedIn ? "已授权百度网盘 · 尚未绑定音乐目录" : "未连接百度网盘"
+        }
+        return "\(songs.count) 首歌曲 · 来自百度网盘\(store.folders.isEmpty ? "" : " · \(store.folders.count) 个目录")"
+    }
+
+    // MARK: 空状态
+
+    private var emptyState: some View {
+        VStack(spacing: 26) {
+            Spacer()
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(0.06))
+                    .frame(width: 168, height: 168)
+                Image(systemName: store.isSignedIn ? "folder.badge.plus" : "cloud.fill")
+                    .font(.system(size: 68, weight: .semibold))
+                    .foregroundStyle(TVStyle.accent)
+            }
+            Text(store.isSignedIn ? "还没有绑定音乐目录" : "连接百度网盘，播放你的音乐")
+                .font(.system(size: 40, weight: .bold))
+                .foregroundStyle(.white)
+            Text(store.isSignedIn
+                 ? "在「设置 → 百度网盘」中选择并绑定存放音乐的目录，目录下的歌曲会自动出现在这里。"
+                 : "在「设置 → 百度网盘」中扫码授权，绑定存放音乐的目录，即可直接读取目录下的歌曲并播放。")
+                .font(.system(size: 24))
+                .foregroundStyle(TVStyle.secondaryText)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 900)
+            Button {
+                onOpenBaidu()
+            } label: {
+                Label(store.isSignedIn ? "选择音乐目录" : "扫码授权百度网盘", systemImage: store.isSignedIn ? "folder.fill" : "qrcode")
+            }
+            .buttonStyle(TVPillButtonStyle(prominent: true))
+            .tvCustomFocus()
+            Spacer()
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, TVStyle.pagePadding)
+    }
+
+    // MARK: 曲库
+
+    private var libraryContent: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 40) {
+                shelfSection
+                allSongsSection
+            }
+            .padding(.horizontal, TVStyle.pagePadding)
+            .padding(.top, 8)
+            .padding(.bottom, 80)
+        }
+    }
+
+    private var shelfSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("最近添加")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(.white)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 34) {
+                    ForEach(Array(songs.prefix(14))) { song in
+                        Button {
+                            onPlay(song)
+                        } label: {
+                            shelfCard(song)
+                        }
+                        .buttonStyle(TVCardButtonStyle(cornerRadius: 20))
+                        .tvCustomFocus()
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 18)
+            }
+            .padding(.horizontal, -10)
+        }
+    }
+
+    private func shelfCard(_ song: BaiduSong) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TVArtwork(urlString: song.coverURLString, cornerRadius: 20)
+                .frame(width: 206, height: 206)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(song.name)
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(song.artist.isEmpty ? song.album : song.artist)
+                    .font(.system(size: 17))
+                    .foregroundStyle(TVStyle.secondaryText)
+                    .lineLimit(1)
+            }
+            .frame(width: 206, alignment: .leading)
+        }
+    }
+
+    private var allSongsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 18) {
+                Text("全部歌曲")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text("\(songs.count) 首")
+                    .font(.system(size: 20))
+                    .foregroundStyle(TVStyle.secondaryText)
+                Spacer()
+                Button {
+                    playAll(shuffled: false)
+                } label: {
+                    Label("播放全部", systemImage: "play.fill")
+                }
+                .buttonStyle(TVPillButtonStyle(prominent: true))
+                .tvCustomFocus()
+
+                Button {
+                    playAll(shuffled: true)
+                } label: {
+                    Label("随机播放", systemImage: "shuffle")
+                }
+                .buttonStyle(TVPillButtonStyle())
+                .tvCustomFocus()
+            }
+
+            LazyVStack(spacing: 8) {
+                ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
+                    Button {
+                        onPlay(song)
+                    } label: {
+                        songRow(song, index: index + 1)
+                    }
+                    .buttonStyle(TVRowButtonStyle())
+                    .tvCustomFocus()
+                    .focused($focusedSongID, equals: song.trackID)
+                }
+            }
+        }
+    }
+
+    private func songRow(_ song: BaiduSong, index: Int) -> some View {
+        let isCurrent = player.currentTrack?.id == song.trackID
+        return HStack(spacing: 18) {
+            Text("\(index)")
+                .font(.system(size: 18, weight: .medium).monospacedDigit())
+                .foregroundStyle(TVStyle.tertiaryText)
+                .frame(width: 40, alignment: .trailing)
+            TVArtwork(urlString: song.coverURLString, cornerRadius: 10, symbolSize: 20)
+                .frame(width: 58, height: 58)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(song.name)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(isCurrent ? TVStyle.accent : .white)
+                    .lineLimit(1)
+                Text(song.artist.isEmpty ? song.album : "\(song.artist) · \(song.album)")
+                    .font(.system(size: 17))
+                    .foregroundStyle(TVStyle.secondaryText)
+                    .lineLimit(1)
+            }
+            Spacer()
+            if isCurrent {
+                Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(TVStyle.accent)
+            }
+            Text(durationText(song.durationMS))
+                .font(.system(size: 18).monospacedDigit())
+                .foregroundStyle(TVStyle.tertiaryText)
+        }
+    }
+
+    private func durationText(_ ms: Int) -> String {
+        guard ms > 0 else { return "--:--" }
+        let total = ms / 1000
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    private func playAll(shuffled: Bool) {
+        guard let first = songs.first else { return }
+        if shuffled != player.shuffleEnabled { player.toggleShuffle() }
+        if shuffled {
+            // 随机播放：从随机一首开始
+            onPlay(songs.randomElement() ?? first)
+        } else {
+            onPlay(first)
+        }
+    }
+}
+#endif

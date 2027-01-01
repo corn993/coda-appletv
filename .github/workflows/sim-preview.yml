@@ -48,29 +48,31 @@ jobs:
           set -x
           RUNTIME=$(xcrun simctl list runtimes | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.tvOS-[0-9-]+' | sort -V | tail -n 1)
           echo "RUNTIME=$RUNTIME"
-          xcrun simctl list devices available | grep -i "Apple TV" | head -20
           UDID=$(xcrun simctl create "PreviewATV" "Apple TV" "$RUNTIME")
-          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          echo "SIM_UDID=$UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           APP=simbuild/Build/Products/Release-appletvsimulator/CodaNativeTV.app
           xcrun simctl install "$UDID" "$APP"
           mkdir -p preview
-          xcrun simctl launch "$UDID" com.cloudmusic.app 2>/dev/null || xcrun simctl launch "$UDID" com.cloudmusictv.app
-          sleep 3
-          xcrun simctl io "$UDID" screenshot preview/shot_03s.png || true
-          sleep 5
-          xcrun simctl io "$UDID" screenshot preview/shot_08s.png || true
-          sleep 12
-          xcrun simctl io "$UDID" screenshot preview/shot_20s.png || true
-          echo "=== PROCESS ==="
-          xcrun simctl spawn "$UDID" launchctl list | grep -i cloudmusic || echo "APP_NOT_RUNNING"
+          shoot() {
+            name="$1"; screen="$2"; demo="$3"; wait="$4"
+            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" \
+              xcrun simctl launch --terminate-running-process "$UDID" com.cloudmusictv.app || true
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "preview/${name}.png" || true
+            xcrun simctl spawn "$UDID" launchctl list | grep -i cloudmusic > "preview/${name}.running" || echo "NOT_RUNNING" > "preview/${name}.running"
+          }
+          set +x
+          shoot home "" "" 6
+          shoot settings "settings" "" 4
+          shoot baidu "baidu" "" 8
+          shoot nowplaying "nowplaying" "1" 7
+          set -x
           echo "=== CRASH REPORTS ==="
-          find "$HOME/Library/Logs/DiagnosticReports" -type f -name "*.ips" -newermt "-10 minutes" 2>/dev/null | head -20 | while read f; do cp "$f" preview/; done
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -name "*.ips" -newermt "-12 minutes" 2>/dev/null | head -20 | while read f; do cp "$f" preview/; done
           ls -la preview/
-          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "CodaNativeTV" AND (eventMessage CONTAINS[c] "fatal" OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "crash" OR subsystem == "wow.caicai.coda")' 2>&1 | tail -300 > preview/app.log || true
-          echo "--- last 40 app.log ---"
-          tail -40 preview/app.log || true
+          xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'process == "CodaNativeTV" AND (eventMessage CONTAINS[c] "fatal" OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "crash" OR subsystem == "wow.caicai.coda")' 2>&1 | tail -200 > preview/app.log || true
 
       - name: Upload preview artifacts
         if: always()

@@ -47,7 +47,7 @@ struct BaiduMusicFolder: Codable, Identifiable, Hashable {
 }
 
 /// 扫描出的音频文件
-struct BaiduSong: Identifiable, Hashable {
+struct BaiduSong: Codable, Identifiable, Hashable {
     let fsID: String
     let path: String
     let name: String
@@ -55,6 +55,8 @@ struct BaiduSong: Identifiable, Hashable {
     let album: String
     let durationMS: Int
     let thumbnailURL: String?
+    /// 同目录下同名 .lrc 歌词文件的 fs_id（存在时优先本地歌词）
+    var lrcFsID: String?
 
     var id: String { fsID }
 
@@ -73,15 +75,27 @@ struct BaiduSong: Identifiable, Hashable {
         return hash
     }
 
-    /// 转为 Coda 原生 Track，直接复用播放队列、歌词、封面与now playing 链路
+    /// 封面地址：优先网盘缩略图，其次公开封面接口（直接返回图片）
+    var coverURLString: String? {
+        if let thumbnailURL, !thumbnailURL.isEmpty { return thumbnailURL }
+        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return nil }
+        var comps = URLComponents(string: "https://api.lrc.cx/cover")
+        var items: [URLQueryItem] = [URLQueryItem(name: "title", value: title)]
+        if !artist.isEmpty { items.append(URLQueryItem(name: "artist", value: artist)) }
+        comps?.queryItems = items
+        return comps?.url?.absoluteString
+    }
+
+    /// 转为 Coda 原生 Track，直接复用播放队列、歌词、封面与 now playing 链路
     func makeTrack() -> Track {
         Track(baiduSong: self)
     }
 
     /// 从网盘文件名解析「歌手 - 歌名」，失败则整段作为歌名
     static func parse(fileName: String, album: String, thumbnail: String?) -> BaiduSong {
-        let ext = (fileName as NSString).pathExtension.lowercased()
-        var base = (fileName as NSString).deletingPathExtension
+        let base = (fileName as NSString).deletingPathExtension
         var artist = ""
         var title = base
         let separators = [" - ", "—", " – ", "_"]
@@ -105,7 +119,8 @@ struct BaiduSong: Identifiable, Hashable {
             artist: artist,
             album: album,
             durationMS: 0,
-            thumbnailURL: thumbnail
+            thumbnailURL: thumbnail,
+            lrcFsID: nil
         )
     }
 }
@@ -116,7 +131,7 @@ extension Track {
         name = baiduSong.name
         platformSong = nil
         artists = baiduSong.artist.isEmpty ? [] : [ArtistRef(id: 0, name: baiduSong.artist)]
-        album = AlbumRef(id: 0, name: baiduSong.album, picUrl: baiduSong.thumbnailURL)
+        album = AlbumRef(id: 0, name: baiduSong.album, picUrl: baiduSong.coverURLString)
         durationMS = baiduSong.durationMS
         alias = []
         transNames = []

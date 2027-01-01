@@ -56,9 +56,18 @@ final class BaiduDriveStore: ObservableObject {
     @Published private(set) var songs: [BaiduSong] = []
     @Published private(set) var isScanning = false
     @Published private(set) var lastError: String?
+    @Published private(set) var lastScannedAt: Date?
 
     private let foldersKey = "com.cloudmusictv.baidu.folders"
+    private let songsCacheURL: URL = {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let dir = base.appendingPathComponent("CodaTV", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("baidu_songs.json")
+    }()
     private var streamCache: [Int: (url: URL, expires: Date)] = [:]
+    private var lrcCache: [String: String] = [:]
     private var scanTask: Task<Void, Never>?
 
     private init() {
@@ -67,12 +76,28 @@ final class BaiduDriveStore: ObservableObject {
            let saved = try? JSONDecoder().decode([BaiduMusicFolder].self, from: data) {
             folders = saved
         }
+        if let data = try? Data(contentsOf: songsCacheURL),
+           let cached = try? JSONDecoder().decode([BaiduSong].self, from: data) {
+            songs = cached
+        }
+        #if os(tvOS)
+        if songs.isEmpty, ProcessInfo.processInfo.environment["CODA_TV_DEMO"] == "1" {
+            songs = TVDemo.songs
+        }
+        #endif
         if token != nil && !folders.isEmpty {
             Task { await rescan() }
         }
     }
 
     var isSignedIn: Bool { token != nil && !(token?.accessToken.isEmpty ?? true) }
+
+    /// 全部歌曲映射成 Coda 原生 Track（供播放队列与界面使用）
+    var tracks: [Track] { songs.map { $0.makeTrack() } }
+
+    func song(forTrackID id: Int) -> BaiduSong? {
+        songs.first { $0.trackID == id }
+    }
 
     func applyToken(_ response: BaiduOpenPlatform.TokenResponse) {
         let token = BaiduToken(
@@ -89,14 +114,22 @@ final class BaiduDriveStore: ObservableObject {
         token = nil
         songs = []
         streamCache.removeAll()
+        lrcCache.removeAll()
         scanTask?.cancel()
         isScanning = false
         BaiduKeychain.clear()
+        try? FileManager.default.removeItem(at: songsCacheURL)
     }
 
     private func saveFolders() {
         if let data = try? JSONEncoder().encode(folders) {
             UserDefaults.standard.set(data, forKey: foldersKey)
+        }
+    }
+
+    private func saveSongsCache() {
+        if let data = try? JSONEncoder().encode(songs) {
+            try? data.write(to: songsCacheURL, options: .atomic)
         }
     }
 
@@ -147,9 +180,10 @@ final class BaiduDriveStore: ObservableObject {
     /// 只扫描用户添加的音乐目录，绝不扫全盘
     func rescan() async {
         scanTask?.cancel()
-        guard let token, !folders.isEmpty else {
+        guard token != nil, !folders.isEmpty else {
             songs = []
             isScanning = false
+            saveSongsCache()
             return
         }
         isScanning = true
@@ -157,6 +191,7 @@ final class BaiduDriveStore: ObservableObject {
         let task = Task { [weak self] in
             guard let self else { return }
             var found: [BaiduSong] = []
+            var lrcFiles: [String: String] = [:]
             var seen = Set<String>()
             do {
                 let access = try await self.validAccessToken()
@@ -164,12 +199,22 @@ final class BaiduDriveStore: ObservableObject {
                     try Task.checkCancellation()
                     try await self.walk(path: folder.path, album: folder.name,
                                         accessToken: access, depth: 0,
-                                        found: &found, seen: &seen)
+                                        found: &found, seen: &seen, lrcFiles: &lrcFiles)
                 }
                 guard !Task.isCancelled else { return }
+                for index in found.indices {
+                    let base = ((found[index].path as NSString).lastPathComponent as NSString)
+                        .deletingPathExtension
+                        .lowercased()
+                    if let lrcID = lrcFiles[base] {
+                        found[index].lrcFsID = lrcID
+                    }
+                }
                 found.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
                 self.songs = found
-                self.lastError = found.isEmpty ? "已添加目录中未找到音频文件（支持 mp3 / m4a / flac / wav 等）" : nil
+                self.lastScannedAt = Date()
+                self.saveSongsCache()
+                self.lastError = found.isEmpty ? "已绑定目录中未找到音频文件（支持 mp3 / m4a / flac / wav 等）" : nil
             } catch {
                 if !Task.isCancelled { self.lastError = error.localizedDescription }
             }
@@ -180,21 +225,25 @@ final class BaiduDriveStore: ObservableObject {
     }
 
     private func walk(path: String, album: String, accessToken: String, depth: Int,
-                      found: inout [BaiduSong], seen: inout Set<String>) async throws {
-        guard depth < 8, found.count < 3000 else { return }
+                      found: inout [BaiduSong], seen: inout Set<String>,
+                      lrcFiles: inout [String: String]) async throws {
+        guard depth < 8, found.count < 5000 else { return }
         let items = try await BaiduDriveAPI.list(path: path, accessToken: accessToken)
         for item in items {
             try Task.checkCancellation()
             if item.isDir {
                 try await walk(path: item.path, album: item.name, accessToken: accessToken,
-                               depth: depth + 1, found: &found, seen: &seen)
+                               depth: depth + 1, found: &found, seen: &seen, lrcFiles: &lrcFiles)
+            } else if (item.name as NSString).pathExtension.lowercased() == "lrc" {
+                let base = ((item.name as NSString).deletingPathExtension).lowercased()
+                lrcFiles[base] = item.id
             } else if BaiduAudioFormat.isAudio(item.name), !seen.contains(item.id) {
                 seen.insert(item.id)
-                var song = BaiduSong.parse(fileName: item.name, album: album, thumbnail: item.thumbnail)
-                let parsed = song
-                song = BaiduSong(fsID: item.id, path: item.path, name: parsed.name,
-                                 artist: parsed.artist, album: parsed.album,
-                                 durationMS: 0, thumbnailURL: parsed.thumbnailURL)
+                let parsed = BaiduSong.parse(fileName: item.name, album: album, thumbnail: item.thumbnail)
+                let song = BaiduSong(fsID: item.id, path: item.path, name: parsed.name,
+                                     artist: parsed.artist, album: parsed.album,
+                                     durationMS: 0, thumbnailURL: parsed.thumbnailURL,
+                                     lrcFsID: nil)
                 found.append(song)
             }
         }
@@ -213,6 +262,27 @@ final class BaiduDriveStore: ObservableObject {
             return url
         } catch {
             lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// 读取网盘内同名 .lrc 歌词文本（带内存缓存）
+    func lrcText(for song: BaiduSong) async -> String? {
+        guard let fsID = song.lrcFsID, !fsID.isEmpty else { return nil }
+        if let cached = lrcCache[fsID] { return cached }
+        do {
+            let access = try await validAccessToken()
+            let url = try await BaiduDriveAPI.streamURL(fsID: fsID, accessToken: access)
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 15
+            request.setValue(BaiduOpenPlatform.downloadUA, forHTTPHeaderField: "User-Agent")
+            request.setValue("https://pan.baidu.com/", forHTTPHeaderField: "Referer")
+            let (data, _) = try await URLSession.shared.data(for: request)
+            let gb18030 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+            guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: gb18030) else { return nil }
+            lrcCache[fsID] = text
+            return text
+        } catch {
             return nil
         }
     }

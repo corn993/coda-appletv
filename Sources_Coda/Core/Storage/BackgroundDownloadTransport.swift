@@ -224,7 +224,14 @@ final class BackgroundDownloadTransport: DownloadTransport {
         let stream = AsyncStream<DownloadTransportEvent>.makeStream()
         events = stream.stream
         delegate = DownloadSessionDelegate(inbox: inbox, continuation: stream.continuation)
-        let config = backgroundIdentifier.map(URLSessionConfiguration.background(withIdentifier:)) ?? .ephemeral
+        // tvOS 不提供后台下载守护进程（background URLSession 会直接失败并可能抛出异常），
+        // 改用前台会话在当前进程内下载。
+        #if os(tvOS)
+        let resolvedIdentifier: String? = nil
+        #else
+        let resolvedIdentifier = backgroundIdentifier
+        #endif
+        let config = resolvedIdentifier.map(URLSessionConfiguration.background(withIdentifier:)) ?? .ephemeral
         config.waitsForConnectivity = true
         config.isDiscretionary = false
         config.httpMaximumConnectionsPerHost = 2
@@ -235,7 +242,7 @@ final class BackgroundDownloadTransport: DownloadTransport {
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
         session = URLSession(configuration: config, delegate: delegate, delegateQueue: queue)
-        if backgroundIdentifier != nil {
+        if resolvedIdentifier != nil {
             delegate.backgroundUnavailable = { [weak self] token, request in
                 Task { @MainActor in self?.moveToForeground(token: token, request: request) }
             }
