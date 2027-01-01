@@ -67,6 +67,9 @@ final class TVBaiduAuthModel: ObservableObject {
 enum TVSettingsRoute: Equatable {
     case root
     case baidu
+    case source
+    case lyrics
+    case about
 }
 
 struct TVSettingsView: View {
@@ -86,6 +89,10 @@ struct TVSettingsView: View {
                     .onExitCommand { onClose() }
             case .baidu:
                 TVBaiduView(store: store, auth: auth, onBack: { route = .root })
+            case .source, .lyrics, .about:
+                TVSettingsDetailView(route: route, store: store,
+                                     onBack: { route = .root },
+                                     onOpenBaidu: { route = .baidu })
             }
         }
         .onAppear {
@@ -106,7 +113,7 @@ struct TVSettingsView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Coda TV · 0.6.0")
+                Text("Coda TV · 0.6.1")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(TVStyle.secondaryText)
             }
@@ -116,6 +123,7 @@ struct TVSettingsView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 14) {
+                    // 每一行都必须是 Button（tvOS 上只有可聚焦控件才能被遥控器选中）
                     Button {
                         route = .baidu
                     } label: {
@@ -127,20 +135,38 @@ struct TVSettingsView: View {
                     .buttonStyle(TVRowButtonStyle())
                     .tvCustomFocus()
 
-                    settingsRow(icon: "music.note.list", tint: Color(red: 0.30, green: 0.62, blue: 1.0),
-                                title: "音乐库来源",
-                                subtitle: store.songs.isEmpty ? "百度网盘 · 暂无歌曲" : "百度网盘 · \(store.songs.count) 首歌曲",
-                                showsChevron: false)
+                    Button {
+                        route = .source
+                    } label: {
+                        settingsRow(icon: "music.note.list", tint: Color(red: 0.30, green: 0.62, blue: 1.0),
+                                    title: "音乐库来源",
+                                    subtitle: store.songs.isEmpty ? "百度网盘 · 暂无歌曲" : "百度网盘 · \(store.songs.count) 首歌曲",
+                                    showsChevron: true)
+                    }
+                    .buttonStyle(TVRowButtonStyle())
+                    .tvCustomFocus()
 
-                    settingsRow(icon: "text.quote", tint: Color(red: 0.30, green: 0.78, blue: 0.55),
-                                title: "歌词与封面",
-                                subtitle: "优先读取网盘同目录 .lrc 歌词，封面自动在线匹配",
-                                showsChevron: false)
+                    Button {
+                        route = .lyrics
+                    } label: {
+                        settingsRow(icon: "text.quote", tint: Color(red: 0.30, green: 0.78, blue: 0.55),
+                                    title: "歌词与封面",
+                                    subtitle: "优先读取网盘同目录 .lrc 歌词，封面自动在线匹配",
+                                    showsChevron: true)
+                    }
+                    .buttonStyle(TVRowButtonStyle())
+                    .tvCustomFocus()
 
-                    settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
-                                title: "关于 Coda TV",
-                                subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.6.0",
-                                showsChevron: false)
+                    Button {
+                        route = .about
+                    } label: {
+                        settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
+                                    title: "关于 Coda TV",
+                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.6.1",
+                                    showsChevron: true)
+                    }
+                    .buttonStyle(TVRowButtonStyle())
+                    .tvCustomFocus()
                 }
                 .padding(.horizontal, TVStyle.pagePadding)
                 .padding(.bottom, 80)
@@ -585,6 +611,173 @@ struct TVBaiduView: View {
             browseItems = []
         }
         if requested == browsePath { browseLoading = false }
+    }
+}
+
+// MARK: - 设置子页面（音乐库来源 / 歌词与封面 / 关于）
+
+struct TVSettingsDetailView: View {
+    let route: TVSettingsRoute
+    @ObservedObject var store: BaiduDriveStore
+    let onBack: () -> Void
+    let onOpenBaidu: () -> Void
+
+    var body: some View {
+        ZStack {
+            TVAmbientBackdrop(artworkURL: nil, intensity: 0)
+            VStack(alignment: .leading, spacing: 26) {
+                HStack(alignment: .firstTextBaseline, spacing: 22) {
+                    Text(title)
+                        .font(.system(size: 46, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text("按返回键回到设置")
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundStyle(TVStyle.secondaryText)
+                    Spacer()
+                }
+                switch route {
+                case .source: sourceContent
+                case .lyrics: lyricsContent
+                default: aboutContent
+                }
+            }
+            .padding(.horizontal, TVStyle.pagePadding)
+            .padding(.top, 50)
+        }
+        .onExitCommand { onBack() }
+    }
+
+    private var title: String {
+        switch route {
+        case .source: return "音乐库来源"
+        case .lyrics: return "歌词与封面"
+        case .about: return "关于 Coda TV"
+        default: return "设置"
+        }
+    }
+
+    // MARK: 音乐库来源
+
+    @ViewBuilder
+    private var sourceContent: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                infoCard(title: "当前来源", lines: [
+                    "来源：百度网盘开放平台（已授权设备码登录）",
+                    "已绑定目录：\(store.folders.count) 个",
+                    "已扫描歌曲：\(store.songs.count) 首",
+                    "支持格式：mp3 / flac / m4a / aac / wav / ogg / opus 等"
+                ])
+
+                if !store.folders.isEmpty {
+                    infoCard(title: "已绑定目录", lines: store.folders.map { "\($0.path)" })
+                }
+
+                if let error = store.lastError, !error.isEmpty {
+                    Text(error)
+                        .font(.system(size: 20))
+                        .foregroundStyle(.orange)
+                }
+
+                HStack(spacing: 18) {
+                    Button {
+                        onOpenBaidu()
+                    } label: {
+                        Label("管理百度网盘目录", systemImage: "folder.fill")
+                    }
+                    .buttonStyle(TVPillButtonStyle(prominent: true))
+                    .tvCustomFocus()
+
+                    Button {
+                        Task { await store.rescan() }
+                    } label: {
+                        Label("立即重新扫描", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(TVPillButtonStyle())
+                    .tvCustomFocus()
+
+                    if store.isScanning {
+                        ProgressView().tint(.white)
+                        Text("正在扫描…")
+                            .font(.system(size: 20))
+                            .foregroundStyle(TVStyle.secondaryText)
+                    }
+                }
+                .padding(.top, 6)
+
+                Text("绑定目录后，目录及子目录下的音频文件会自动加入音乐库；在主页选择任意歌曲即可播放。")
+                    .font(.system(size: 21))
+                    .foregroundStyle(TVStyle.secondaryText)
+                    .padding(.top, 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 60)
+        }
+    }
+
+    // MARK: 歌词与封面
+
+    private var lyricsContent: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                infoCard(title: "歌词", lines: [
+                    "优先读取网盘同目录下的同名 .lrc 文件（歌曲.mp3 对应 歌曲.lrc）。",
+                    "网盘没有歌词时，会自动在线匹配歌词（api.lrc.cx）。",
+                    "支持标准 LRC 时间标签，兼容 UTF-8 与 GB18030 编码。",
+                    "正在播放页右侧歌词会随进度逐行高亮并自动滚动。"
+                ])
+                infoCard(title: "封面", lines: [
+                    "优先使用网盘返回的缩略图。",
+                    "没有缩略图时按“歌名 + 歌手”在线匹配封面。",
+                    "都没有时显示 Coda 默认渐变占位图，不影响播放。"
+                ])
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 60)
+        }
+    }
+
+    // MARK: 关于
+
+    private var aboutContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            infoCard(title: "Coda TV 0.6.1", lines: [
+                "基于原版 Coda 源码移植的 tvOS 版本，包名 com.cloudmusictv.app。",
+                "保留原版播放引擎、播放队列、进度与歌词链路，界面针对 Apple TV 遥控器重新排布。",
+                "音乐来源：百度网盘开放平台（设备码扫码授权，只读取你绑定的目录，不扫描整个网盘）。",
+                "不包含任何插件账号登录，不依赖网页 Cookie。"
+            ])
+            Spacer()
+        }
+    }
+
+    // MARK: 通用信息卡片
+
+    private func infoCard(title: String, lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(.white)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                HStack(alignment: .top, spacing: 10) {
+                    Circle()
+                        .fill(TVStyle.accent.opacity(0.9))
+                        .frame(width: 6, height: 6)
+                        .padding(.top, 10)
+                    Text(line)
+                        .font(.system(size: 21))
+                        .foregroundStyle(TVStyle.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, 26)
+        .padding(.vertical, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.white.opacity(0.06))
+        )
     }
 }
 #endif

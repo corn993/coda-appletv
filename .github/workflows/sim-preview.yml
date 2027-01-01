@@ -71,6 +71,9 @@ jobs:
           set +x
           shoot home "" "" 6
           shoot settings "settings" "" 4
+          shoot source "source" "1" 4
+          shoot lyrics "lyrics" "1" 4
+          shoot about "about" "1" 4
           shoot baidu "baidu" "" 8
           shoot nowplaying "nowplaying" "1" 7
           set -x

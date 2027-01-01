@@ -14,6 +14,7 @@ public struct TVRootView: View {
     @ObservedObject private var store = BaiduDriveStore.shared
     @ObservedObject private var player = PlayerService.shared
     @State private var screen: TVScreen = .home
+    @State private var settingsInitialRoute: TVSettingsRoute = .root
 
     public init() {}
 
@@ -22,14 +23,17 @@ public struct TVRootView: View {
             switch screen {
             case .home:
                 TVHomeView(store: store, player: player,
-                           onOpenSettings: { screen = .settings },
+                           onOpenSettings: {
+                               settingsInitialRoute = .root
+                               screen = .settings
+                           },
                            onOpenBaidu: { screen = .baiduSettings },
                            onOpenPlayer: { screen = .nowPlaying },
                            onPlay: { play($0) })
             case .nowPlaying:
                 TVNowPlayingView(player: player, store: store, onClose: { screen = .home })
             case .settings:
-                TVSettingsView(store: store, initialRoute: .root, onClose: { screen = .home })
+                TVSettingsView(store: store, initialRoute: settingsInitialRoute, onClose: { screen = .home })
             case .baiduSettings:
                 TVSettingsView(store: store, initialRoute: .baidu, onClose: { screen = .home })
             }
@@ -48,12 +52,21 @@ public struct TVRootView: View {
         screen = .nowPlaying
     }
 
-    /// 仅用于 CI 截图/调试：CODA_TV_SCREEN=settings|baidu|nowplaying
+    /// 仅用于 CI 截图/调试：CODA_TV_SCREEN=settings|baidu|nowplaying|source|lyrics|about
     private func applyLaunchArguments() {
         let env = ProcessInfo.processInfo.environment
         if let raw = env["CODA_TV_SCREEN"]?.lowercased() {
             switch raw {
             case "settings": screen = .settings
+            case "source":
+                settingsInitialRoute = .source
+                screen = .settings
+            case "lyrics":
+                settingsInitialRoute = .lyrics
+                screen = .settings
+            case "about":
+                settingsInitialRoute = .about
+                screen = .settings
             case "baidu", "baidusettings": screen = .baiduSettings
             case "nowplaying":
                 if let first = store.songs.first {
