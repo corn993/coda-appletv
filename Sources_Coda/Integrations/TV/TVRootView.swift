@@ -168,28 +168,25 @@ struct TVHomeView: View {
     private var songs: [BaiduSong] { store.songs }
 
     var body: some View {
-        // 用 GeometryReader 把主页容器尺寸锁定为屏幕大小：避免 ScrollView 内容把 VStack 撑高后整体居中溢出
-        //（顶栏被顶出屏幕、贴底的迷你播放条落到屏幕外）。
-        GeometryReader { geo in
-            ZStack(alignment: .bottom) {
-                TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
-                VStack(spacing: 0) {
-                    topBar
-                    if songs.isEmpty {
-                        emptyState
-                    } else {
-                        libraryContent
-                    }
+        // 迷你播放条作为 VStack 的最后一个子视图参与常规布局（不叠层、不用 GeometryReader），
+        // 这样曲库滚动区会自动收缩，顶栏固定在顶部、迷你条始终贴在屏幕底部。
+        ZStack {
+            TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
+            VStack(spacing: 0) {
+                topBar
+                if songs.isEmpty {
+                    emptyState
+                } else {
+                    libraryContent
                 }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
-
                 if player.currentTrack != nil {
                     TVMiniPlayerBar(player: player, coverURL: currentCoverURL, onOpenPlayer: onOpenPlayer)
                         .padding(.horizontal, TVStyle.pagePadding)
-                        .padding(.bottom, 26)
+                        .padding(.top, 8)
+                        .padding(.bottom, 24)
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .ignoresSafeArea(edges: .bottom)
         .task(id: player.currentTrack?.id) { await refreshCurrentCover() }
@@ -309,7 +306,7 @@ struct TVHomeView: View {
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 8)
-            .padding(.bottom, player.currentTrack != nil ? 156 : 80)
+            .padding(.bottom, 28)
         }
     }
 
