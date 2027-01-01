@@ -103,6 +103,9 @@ struct TVNowPlayingView: View {
     @StateObject private var lyrics = TVLyricsModel()
     @State private var seekPreview: TimeInterval?
     @State private var coverURL: String?
+    @FocusState private var initialFocus: PlayFocus?
+
+    private enum PlayFocus: Hashable { case play }
 
     private var track: Track? { player.currentTrack }
     private var totalDuration: TimeInterval {
@@ -129,6 +132,7 @@ struct TVNowPlayingView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .defaultFocus($initialFocus, .play)
         .onExitCommand {
             if TVBackGuard.allow() { onClose() }
         }
@@ -253,6 +257,7 @@ struct TVNowPlayingView: View {
             }
             .buttonStyle(TVTransportButtonStyle(size: 54, width: 116, height: 92))
             .tvCustomFocus()
+            .focused($initialFocus, equals: .play)
 
             Button {
                 player.next()
