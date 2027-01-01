@@ -1,0 +1,83 @@
+name: Simulator Preview
+
+on:
+  workflow_dispatch:
+
+jobs:
+  preview:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o /tmp/xcodegen.zip
+            unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+            BIN=$(find /tmp/xcodegen -type f -name xcodegen | head -n 1)
+            chmod +x "$BIN"
+            sudo cp "$BIN" /usr/local/bin/xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build for tvOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CodaNativeTV.xcodeproj \
+            -scheme CodaNativeTV \
+            -configuration Release \
+            -sdk appletvsimulator \
+            -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee simbuild.log
+
+      - name: Boot simulator and capture screenshots
+        run: |
+          set -x
+          RUNTIME=$(xcrun simctl list runtimes | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.tvOS-[0-9-]+' | sort -V | tail -n 1)
+          echo "RUNTIME=$RUNTIME"
+          xcrun simctl list devices available | grep -i "Apple TV" | head -20
+          UDID=$(xcrun simctl create "PreviewATV" "Apple TV" "$RUNTIME")
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=simbuild/Build/Products/Release-appletvsimulator/CodaNativeTV.app
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p preview
+          xcrun simctl launch "$UDID" com.cloudmusic.app 2>/dev/null || xcrun simctl launch "$UDID" com.cloudmusictv.app
+          sleep 3
+          xcrun simctl io "$UDID" screenshot preview/shot_03s.png || true
+          sleep 5
+          xcrun simctl io "$UDID" screenshot preview/shot_08s.png || true
+          sleep 12
+          xcrun simctl io "$UDID" screenshot preview/shot_20s.png || true
+          echo "=== PROCESS ==="
+          xcrun simctl spawn "$UDID" launchctl list | grep -i cloudmusic || echo "APP_NOT_RUNNING"
+          echo "=== CRASH REPORTS ==="
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -name "*.ips" -newermt "-10 minutes" 2>/dev/null | head -20 | while read f; do cp "$f" preview/; done
+          ls -la preview/
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "CodaNativeTV" AND (eventMessage CONTAINS[c] "fatal" OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "crash" OR subsystem == "wow.caicai.coda")' 2>&1 | tail -300 > preview/app.log || true
+          echo "--- last 40 app.log ---"
+          tail -40 preview/app.log || true
+
+      - name: Upload preview artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-preview
+          path: |
+            preview/
+            simbuild.log
+          if-no-files-found: warn
