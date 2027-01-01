@@ -5,14 +5,23 @@ import SwiftUI
 /// 毛玻璃胶囊 + 封面/标题/歌手（点按进入正在播放）+ 随机/上一首/播放暂停/下一首/循环 + 底部极细进度条。
 struct TVMiniPlayerBar: View {
     @ObservedObject var player: PlayerService
+    /// 进度来自独立的 PlaybackClock 高频发布，单独观察才能让底部进度条随时间推进
+    @ObservedObject private var clock: PlaybackClock
     var coverURL: String? = nil
     let onOpenPlayer: () -> Void
+
+    init(player: PlayerService, coverURL: String? = nil, onOpenPlayer: @escaping () -> Void) {
+        self._player = ObservedObject(wrappedValue: player)
+        self._clock = ObservedObject(wrappedValue: player.clock)
+        self.coverURL = coverURL
+        self.onOpenPlayer = onOpenPlayer
+    }
 
     private var track: Track? { player.currentTrack }
 
     private var fraction: Double {
         guard player.duration > 1 else { return 0 }
-        return min(1, max(0, player.progress / player.duration))
+        return min(1, max(0, clock.progress / player.duration))
     }
 
     /// 与原版一致：歌手 — 专辑（缺失时退化为单一字段）

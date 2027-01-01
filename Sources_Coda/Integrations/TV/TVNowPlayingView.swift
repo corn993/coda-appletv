@@ -98,7 +98,17 @@ final class TVLyricsModel: ObservableObject {
 struct TVNowPlayingView: View {
     @ObservedObject var player: PlayerService
     @ObservedObject var store: BaiduDriveStore
+    /// 播放位置/进度由独立的 PlaybackClock 高频发布（PlayerService 本身不会因每帧进度变化而刷新），
+    /// 必须单独观察它，进度条、时间与歌词才会随时间走。
+    @ObservedObject private var clock: PlaybackClock
     let onClose: () -> Void
+
+    init(player: PlayerService, store: BaiduDriveStore, onClose: @escaping () -> Void) {
+        self._player = ObservedObject(wrappedValue: player)
+        self._store = ObservedObject(wrappedValue: store)
+        self._clock = ObservedObject(wrappedValue: player.clock)
+        self.onClose = onClose
+    }
 
     @StateObject private var lyrics = TVLyricsModel()
     @State private var seekPreview: TimeInterval?
@@ -113,7 +123,7 @@ struct TVNowPlayingView: View {
         return track?.duration ?? 0
     }
     private var displayProgress: TimeInterval {
-        seekPreview ?? player.progress
+        seekPreview ?? clock.progress
     }
 
     var body: some View {
@@ -143,8 +153,8 @@ struct TVNowPlayingView: View {
         .task(id: track?.id) {
             await refreshCover()
         }
-        .onChange(of: player.progress) { _ in
-            if let preview = seekPreview, abs(preview - player.progress) < 1.2 {
+        .onChange(of: clock.progress) { _ in
+            if let preview = seekPreview, abs(preview - clock.progress) < 1.2 {
                 seekPreview = nil
             }
         }
