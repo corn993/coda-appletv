@@ -1,0 +1,30 @@
+name: Probe Build Environment
+on:
+  workflow_dispatch:
+
+jobs:
+  env-intel:
+    runs-on: macos-15-intel
+    steps:
+      - run: |
+          sw_vers
+          ls -d /Applications/Xcode* || true
+          xcodebuild -version || true
+          xcodebuild -showsdks || true
+          xcrun simctl list runtimes || true
+  env-26:
+    runs-on: macos-26
+    continue-on-error: true
+    steps:
+      - run: |
+          sw_vers
+          ls -d /Applications/Xcode* || true
+          xcodebuild -showsdks || true
+  env-latest:
+    runs-on: macos-latest
+    steps:
+      - run: |
+          sw_vers
+          ls -d /Applications/Xcode* || true
+          xcodebuild -version || true
+          xcodebuild -showsdks || true
