@@ -41,9 +41,9 @@ final class TVLyricsModel: ObservableObject {
             state = parsed.isEmpty ? .empty : .loaded
             return
         }
-        let remote = await Self.fetchRemoteLyrics(artist: track.artistNames, title: track.name)
+        let hit = await TVMediaService.lyrics(title: track.name, artist: track.artistNames)
         guard loadToken == token else { return }
-        let parsed = Self.parse(remote ?? "")
+        let parsed = Self.parse(hit?.value ?? "")
         lines = parsed
         state = parsed.isEmpty ? .empty : .loaded
     }
@@ -55,21 +55,6 @@ final class TVLyricsModel: ObservableObject {
             if line.time <= time + 0.15 { result = index } else { break }
         }
         return result
-    }
-
-    private static func fetchRemoteLyrics(artist: String, title: String) async -> String? {
-        var comps = URLComponents(string: "https://api.lrc.cx/lyrics")
-        var items: [URLQueryItem] = [URLQueryItem(name: "title", value: title)]
-        if !artist.isEmpty { items.append(URLQueryItem(name: "artist", value: artist)) }
-        comps?.queryItems = items
-        guard let url = comps?.url else { return nil }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 8
-        request.setValue("CodaTV/1.0 (tvOS)", forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return nil }
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { return nil }
-        let text = String(data: data, encoding: .utf8) ?? ""
-        return text.contains("[") ? text : nil
     }
 
     /// 解析 LRC，兼容一行多个时间标签与 1~3 位小数秒
@@ -117,6 +102,7 @@ struct TVNowPlayingView: View {
 
     @StateObject private var lyrics = TVLyricsModel()
     @State private var seekPreview: TimeInterval?
+    @State private var coverURL: String?
 
     private var track: Track? { player.currentTrack }
     private var totalDuration: TimeInterval {
@@ -129,7 +115,7 @@ struct TVNowPlayingView: View {
 
     var body: some View {
         ZStack {
-            TVAmbientBackdrop(artworkURL: track?.album.picUrl, intensity: 0.66)
+            TVAmbientBackdrop(artworkURL: coverURL ?? track?.album.picUrl, intensity: 0.66)
             VStack(spacing: 0) {
                 header
                 HStack(alignment: .center, spacing: 56) {
@@ -143,15 +129,34 @@ struct TVNowPlayingView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onExitCommand { onClose() }
+        .onExitCommand {
+            if TVBackGuard.allow() { onClose() }
+        }
         .task(id: track?.id) {
             seekPreview = nil
             await lyrics.load(for: track, store: store)
+        }
+        .task(id: track?.id) {
+            await refreshCover()
         }
         .onChange(of: player.progress) { _ in
             if let preview = seekPreview, abs(preview - player.progress) < 1.2 {
                 seekPreview = nil
             }
+        }
+    }
+
+    /// 解析当前曲目封面：网盘缩略图优先，否则走多源封面 API
+    private func refreshCover() async {
+        guard let track else {
+            coverURL = nil
+            return
+        }
+        if let song = store.song(forTrackID: track.id) {
+            let url = await TVArtworkResolver.shared.resolvedURL(title: song.name, artist: song.artist, thumbnail: song.thumbnailURL)
+            coverURL = url?.absoluteString
+        } else {
+            coverURL = track.album.picUrl
         }
     }
 
@@ -177,7 +182,7 @@ struct TVNowPlayingView: View {
 
     private var leftColumn: some View {
         VStack(spacing: 22) {
-            TVArtwork(urlString: track?.album.picUrl, cornerRadius: 26, symbolSize: 64)
+            TVArtwork(urlString: coverURL ?? track?.album.picUrl, cornerRadius: 26, symbolSize: 64)
                 .frame(width: 424, height: 424)
                 .shadow(color: .black.opacity(0.55), radius: 34, y: 18)
                 .overlay {

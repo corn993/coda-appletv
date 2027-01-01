@@ -86,12 +86,21 @@ struct TVSettingsView: View {
             switch route {
             case .root:
                 rootView
-                    .onExitCommand { onClose() }
+                    .onExitCommand {
+                        // 一次 Menu 按压只允许退一级：避免子页返回时同一次按压又触发根页的 onClose 直接退回桌面
+                        if TVBackGuard.allow() { onClose() }
+                    }
             case .baidu:
                 TVBaiduView(store: store, auth: auth, onBack: { route = .root })
-            case .source, .lyrics, .about:
+            case .lyrics:
+                TVMediaSettingsView(onBack: {
+                    if TVBackGuard.allow() { route = .root }
+                })
+            case .source, .about:
                 TVSettingsDetailView(route: route, store: store,
-                                     onBack: { route = .root },
+                                     onBack: {
+                                         if TVBackGuard.allow() { route = .root }
+                                     },
                                      onOpenBaidu: { route = .baidu })
             }
         }
@@ -113,7 +122,7 @@ struct TVSettingsView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Coda TV · 0.6.1")
+                Text("Coda TV · 0.7.0")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(TVStyle.secondaryText)
             }
@@ -151,7 +160,7 @@ struct TVSettingsView: View {
                     } label: {
                         settingsRow(icon: "text.quote", tint: Color(red: 0.30, green: 0.78, blue: 0.55),
                                     title: "歌词与封面",
-                                    subtitle: "优先读取网盘同目录 .lrc 歌词，封面自动在线匹配",
+                                    subtitle: "网盘 .lrc 优先 · 多源在线匹配 · 支持自定义 API",
                                     showsChevron: true)
                     }
                     .buttonStyle(TVRowButtonStyle())
@@ -162,7 +171,7 @@ struct TVSettingsView: View {
                     } label: {
                         settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
                                     title: "关于 Coda TV",
-                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.6.1",
+                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.7.0",
                                     showsChevron: true)
                     }
                     .buttonStyle(TVRowButtonStyle())
@@ -269,7 +278,9 @@ struct TVBaiduView: View {
         }
         .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 50)
-        .onExitCommand { onBack() }
+        .onExitCommand {
+            if TVBackGuard.allow() { onBack() }
+        }
     }
 
     // 未授权：设备码扫码
@@ -593,7 +604,7 @@ struct TVBaiduView: View {
         .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 50)
         .onExitCommand {
-            browsing = false
+            if TVBackGuard.allow() { browsing = false }
         }
     }
 
@@ -637,20 +648,20 @@ struct TVSettingsDetailView: View {
                 }
                 switch route {
                 case .source: sourceContent
-                case .lyrics: lyricsContent
                 default: aboutContent
                 }
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 50)
         }
-        .onExitCommand { onBack() }
+        .onExitCommand {
+            if TVBackGuard.allow() { onBack() }
+        }
     }
 
     private var title: String {
         switch route {
         case .source: return "音乐库来源"
-        case .lyrics: return "歌词与封面"
         case .about: return "关于 Coda TV"
         default: return "设置"
         }
@@ -696,6 +707,12 @@ struct TVSettingsDetailView: View {
                     .buttonStyle(TVPillButtonStyle())
                     .tvCustomFocus()
 
+                    Button("返回设置") {
+                        if TVBackGuard.allow() { onBack() }
+                    }
+                    .buttonStyle(TVPillButtonStyle())
+                    .tvCustomFocus()
+
                     if store.isScanning {
                         ProgressView().tint(.white)
                         Text("正在扫描…")
@@ -715,38 +732,21 @@ struct TVSettingsDetailView: View {
         }
     }
 
-    // MARK: 歌词与封面
-
-    private var lyricsContent: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
-                infoCard(title: "歌词", lines: [
-                    "优先读取网盘同目录下的同名 .lrc 文件（歌曲.mp3 对应 歌曲.lrc）。",
-                    "网盘没有歌词时，会自动在线匹配歌词（api.lrc.cx）。",
-                    "支持标准 LRC 时间标签，兼容 UTF-8 与 GB18030 编码。",
-                    "正在播放页右侧歌词会随进度逐行高亮并自动滚动。"
-                ])
-                infoCard(title: "封面", lines: [
-                    "优先使用网盘返回的缩略图。",
-                    "没有缩略图时按“歌名 + 歌手”在线匹配封面。",
-                    "都没有时显示 Coda 默认渐变占位图，不影响播放。"
-                ])
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 60)
-        }
-    }
-
     // MARK: 关于
 
     private var aboutContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            infoCard(title: "Coda TV 0.6.1", lines: [
+        VStack(alignment: .leading, spacing: 22) {
+            infoCard(title: "Coda TV 0.7.0", lines: [
                 "基于原版 Coda 源码移植的 tvOS 版本，包名 com.cloudmusictv.app。",
                 "保留原版播放引擎、播放队列、进度与歌词链路，界面针对 Apple TV 遥控器重新排布。",
                 "音乐来源：百度网盘开放平台（设备码扫码授权，只读取你绑定的目录，不扫描整个网盘）。",
                 "不包含任何插件账号登录，不依赖网页 Cookie。"
             ])
+            Button("返回设置") {
+                if TVBackGuard.allow() { onBack() }
+            }
+            .buttonStyle(TVPillButtonStyle())
+            .tvCustomFocus()
             Spacer()
         }
     }

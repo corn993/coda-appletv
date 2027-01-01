@@ -59,7 +59,7 @@ jobs:
             name="$1"; screen="$2"; demo="$3"; wait="$4"
             xcrun simctl terminate "$UDID" com.cloudmusictv.app >/dev/null 2>&1 || true
             sleep 1
-            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" \
+            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" SIMCTL_CHILD_CODA_TV_MEDIA_TEST="$demo" \
               xcrun simctl launch "$UDID" com.cloudmusictv.app || true
             # 终止旧进程后 SpringBoard 回到主屏可能比新进程启动慢，再激活一次确保 App 在前台
             sleep 1.5
@@ -72,7 +72,7 @@ jobs:
           shoot home "" "" 6
           shoot settings "settings" "" 4
           shoot source "source" "1" 4
-          shoot lyrics "lyrics" "1" 4
+          shoot lyrics "lyrics" "1" 14
           shoot about "about" "1" 4
           shoot baidu "baidu" "" 8
           shoot nowplaying "nowplaying" "1" 7

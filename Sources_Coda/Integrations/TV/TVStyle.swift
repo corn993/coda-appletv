@@ -79,6 +79,35 @@ struct TVArtwork: View {
     }
 }
 
+/// 封面：网盘缩略图优先，没有缩略图时通过 TVArtworkResolver 走多源封面 API 解析，失败显示渐变占位。
+struct TVCoverView: View {
+    let title: String
+    let artist: String
+    var thumbnail: String? = nil
+    var cornerRadius: CGFloat = 16
+    var symbolSize: CGFloat = 40
+
+    @State private var resolved: String?
+
+    private var direct: String? {
+        if let thumbnail, !thumbnail.isEmpty { return thumbnail }
+        return nil
+    }
+
+    var body: some View {
+        TVArtwork(urlString: direct ?? resolved, cornerRadius: cornerRadius, symbolSize: symbolSize)
+            .task(id: "\(title)|\(artist)|\(thumbnail ?? "")") {
+                if direct != nil { resolved = nil; return }
+                if let cached = TVArtworkResolver.shared.cachedURL(title: title, artist: artist) {
+                    resolved = cached.absoluteString
+                    return
+                }
+                let url = await TVArtworkResolver.shared.resolvedURL(title: title, artist: artist, thumbnail: nil)
+                resolved = url?.absoluteString
+            }
+    }
+}
+
 // MARK: - 焦点按钮样式
 
 /// 卡片：封面卡片 / 大图块。聚焦时放大并加白色描边。

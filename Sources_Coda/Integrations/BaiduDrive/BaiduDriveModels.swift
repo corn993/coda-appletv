@@ -75,17 +75,10 @@ struct BaiduSong: Codable, Identifiable, Hashable {
         return hash
     }
 
-    /// 封面地址：优先网盘缩略图，其次公开封面接口（直接返回图片）
+    /// 网盘自带的缩略图地址（没有则为 nil；在线封面匹配由 TVArtworkResolver / TVCoverView 负责）
     var coverURLString: String? {
         if let thumbnailURL, !thumbnailURL.isEmpty { return thumbnailURL }
-        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
-        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return nil }
-        var comps = URLComponents(string: "https://api.lrc.cx/cover")
-        var items: [URLQueryItem] = [URLQueryItem(name: "title", value: title)]
-        if !artist.isEmpty { items.append(URLQueryItem(name: "artist", value: artist)) }
-        comps?.queryItems = items
-        return comps?.url?.absoluteString
+        return nil
     }
 
     /// 转为 Coda 原生 Track，直接复用播放队列、歌词、封面与 now playing 链路

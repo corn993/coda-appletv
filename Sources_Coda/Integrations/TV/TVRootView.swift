@@ -159,12 +159,13 @@ struct TVHomeView: View {
     let onPlay: (BaiduSong) -> Void
 
     @FocusState private var focusedSongID: Int?
+    @State private var currentCoverURL: String?
 
     private var songs: [BaiduSong] { store.songs }
 
     var body: some View {
         ZStack {
-            TVAmbientBackdrop(artworkURL: player.currentTrack?.album.picUrl, intensity: 0.30)
+            TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
             VStack(spacing: 0) {
                 topBar
                 if songs.isEmpty {
@@ -175,6 +176,21 @@ struct TVHomeView: View {
             }
         }
         .ignoresSafeArea(edges: .bottom)
+        .task(id: player.currentTrack?.id) { await refreshCurrentCover() }
+    }
+
+    /// 背景氛围光跟随当前曲目的封面（网盘缩略图或在线解析结果）
+    private func refreshCurrentCover() async {
+        guard let track = player.currentTrack else {
+            currentCoverURL = nil
+            return
+        }
+        if let song = store.song(forTrackID: track.id) {
+            let url = await TVArtworkResolver.shared.resolvedURL(title: song.name, artist: song.artist, thumbnail: song.thumbnailURL)
+            currentCoverURL = url?.absoluteString
+        } else {
+            currentCoverURL = track.album.picUrl
+        }
     }
 
     // MARK: 顶栏
@@ -322,7 +338,7 @@ struct TVHomeView: View {
 
     private func shelfCard(_ song: BaiduSong) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            TVArtwork(urlString: song.coverURLString, cornerRadius: 20)
+            TVCoverView(title: song.name, artist: song.artist, thumbnail: song.thumbnailURL, cornerRadius: 20)
                 .frame(width: 206, height: 206)
             VStack(alignment: .leading, spacing: 4) {
                 Text(song.name)
@@ -387,7 +403,7 @@ struct TVHomeView: View {
                 .font(.system(size: 18, weight: .medium).monospacedDigit())
                 .foregroundStyle(TVStyle.tertiaryText)
                 .frame(width: 40, alignment: .trailing)
-            TVArtwork(urlString: song.coverURLString, cornerRadius: 10, symbolSize: 20)
+            TVCoverView(title: song.name, artist: song.artist, thumbnail: song.thumbnailURL, cornerRadius: 10, symbolSize: 20)
                 .frame(width: 58, height: 58)
             VStack(alignment: .leading, spacing: 3) {
                 Text(song.name)
