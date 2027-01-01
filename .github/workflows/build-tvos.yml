@@ -2,8 +2,6 @@ name: Build Coda Native tvOS IPA
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 concurrency:
   group: coda-native-tvos

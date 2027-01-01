@@ -85,9 +85,9 @@ struct TVArtwork: View {
 struct TVCardButtonStyle: ButtonStyle {
     var cornerRadius: CGFloat = 20
     func makeBody(configuration: Configuration) -> some View {
-        Body(configuration: configuration, cornerRadius: cornerRadius)
+        StyleBody(configuration: configuration, cornerRadius: cornerRadius)
     }
-    private struct Body: View {
+    private struct StyleBody: View {
         let configuration: Configuration
         let cornerRadius: CGFloat
         @Environment(\.isFocused) private var isFocused
@@ -108,9 +108,9 @@ struct TVCardButtonStyle: ButtonStyle {
 /// 列表行：聚焦时浅色高亮并略微放大。
 struct TVRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Body(configuration: configuration)
+        StyleBody(configuration: configuration)
     }
-    private struct Body: View {
+    private struct StyleBody: View {
         let configuration: Configuration
         @Environment(\.isFocused) private var isFocused
         var body: some View {
@@ -136,9 +136,9 @@ struct TVRowButtonStyle: ButtonStyle {
 struct TVPillButtonStyle: ButtonStyle {
     var prominent: Bool = false
     func makeBody(configuration: Configuration) -> some View {
-        Body(configuration: configuration, prominent: prominent)
+        StyleBody(configuration: configuration, prominent: prominent)
     }
-    private struct Body: View {
+    private struct StyleBody: View {
         let configuration: Configuration
         let prominent: Bool
         @Environment(\.isFocused) private var isFocused
@@ -169,9 +169,9 @@ struct TVCircleButtonStyle: ButtonStyle {
     var iconSize: CGFloat = 30
     var activeTint: Color? = nil
     func makeBody(configuration: Configuration) -> some View {
-        Body(configuration: configuration, diameter: diameter, iconSize: iconSize, activeTint: activeTint)
+        StyleBody(configuration: configuration, diameter: diameter, iconSize: iconSize, activeTint: activeTint)
     }
-    private struct Body: View {
+    private struct StyleBody: View {
         let configuration: Configuration
         let diameter: CGFloat
         let iconSize: CGFloat

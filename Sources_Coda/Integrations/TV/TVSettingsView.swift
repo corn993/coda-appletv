@@ -208,7 +208,7 @@ struct TVBaiduView: View {
             }
         }
         .task {
-            if !store.isSignedIn, auth.deviceCode == nil, auth.status.isEmpty {
+            if !store.isSignedIn {
                 auth.start(store: store)
             }
         }
