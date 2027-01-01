@@ -93,7 +93,7 @@ final class TVLyricsModel: ObservableObject {
     }
 }
 
-// MARK: - 正在播放页
+// MARK: - 正在播放页（对照原版 Coda 播放界面：大封面 + 标题/歌手 + 细进度条 + 纯图标控制键 + 卡拉OK歌词）
 
 struct TVNowPlayingView: View {
     @ObservedObject var player: PlayerService
@@ -114,18 +114,18 @@ struct TVNowPlayingView: View {
     }
 
     var body: some View {
-        ZStack {
-            TVAmbientBackdrop(artworkURL: coverURL ?? track?.album.picUrl, intensity: 0.66)
+        ZStack(alignment: .top) {
+            TVFluidBackdrop(artworkURL: coverURL ?? track?.album.picUrl)
             VStack(spacing: 0) {
-                header
-                HStack(alignment: .center, spacing: 56) {
+                grabber
+                HStack(alignment: .center, spacing: 66) {
                     leftColumn
-                        .frame(width: 540)
+                        .frame(width: 560)
                     lyricsColumn
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding(.horizontal, 60)
-                .padding(.bottom, 46)
+                .padding(.horizontal, 64)
+                .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -160,68 +160,81 @@ struct TVNowPlayingView: View {
         }
     }
 
-    private var header: some View {
-        HStack {
-            Text("正在播放")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.55))
-            Spacer()
-            if let track {
-                Text(track.artistNames.isEmpty ? (track.album.name) : "\(track.artistNames) · \(track.album.name)")
-                    .font(.system(size: 19))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
-            }
-        }
-        .padding(.horizontal, 68)
-        .padding(.top, 34)
-        .padding(.bottom, 10)
+    /// 原版顶部的小拖动条
+    private var grabber: some View {
+        Capsule()
+            .fill(Color.white.opacity(0.32))
+            .frame(width: 56, height: 6)
+            .padding(.top, 20)
+            .padding(.bottom, 6)
     }
 
-    // MARK: 左栏：封面 + 信息 + 进度 + 控制
+    // MARK: 左栏：封面 + 标题/歌手 + 进度 + 控制键
 
     private var leftColumn: some View {
-        VStack(spacing: 22) {
-            TVArtwork(urlString: coverURL ?? track?.album.picUrl, cornerRadius: 26, symbolSize: 64)
-                .frame(width: 424, height: 424)
-                .shadow(color: .black.opacity(0.55), radius: 34, y: 18)
+        VStack(spacing: 0) {
+            TVArtwork(urlString: coverURL ?? track?.album.picUrl, cornerRadius: 24, symbolSize: 76)
+                .frame(width: 466, height: 466)
+                .shadow(color: .black.opacity(0.55), radius: 40, y: 24)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
                 }
 
-            VStack(spacing: 6) {
-                Text(track?.name ?? "未在播放")
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text((track?.artistNames.isEmpty ?? true) ? "Coda" : (track?.artistNames ?? ""))
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(TVStyle.secondaryText)
-                    .lineLimit(1)
+            HStack(alignment: .bottom, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(track?.name ?? "未在播放")
+                        .font(.system(size: 38, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.62)
+                    Text((track?.artistNames.isEmpty ?? true) ? "Coda TV" : (track?.artistNames ?? ""))
+                        .font(.system(size: 23, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.62))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: player.isPlaying ? "waveform" : "pause")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.55))
+                    .frame(height: 44)
             }
+            .padding(.top, 28)
             .frame(maxWidth: .infinity)
 
             TVSeekBar(progress: displayProgress,
                       duration: max(totalDuration, 0),
+                      badge: qualityBadge,
                       onSeek: { target in
                           seekPreview = target
                           player.seek(to: target)
                       })
+                .padding(.top, 18)
 
             controls
+                .padding(.top, 24)
+        }
+    }
+
+    /// 进度条中间的音质徽章（对照原版「高品质 / 高解析度无损」胶囊）
+    private var qualityBadge: String {
+        guard let track, let song = store.song(forTrackID: track.id) else { return "在线播放" }
+        let ext = (song.path as NSString).pathExtension.lowercased()
+        switch ext {
+        case "flac", "wav", "ape", "alac", "aiff", "aif", "dsf", "dff": return "无损音源"
+        case "mp3", "m4a", "aac", "ogg", "opus", "wma", "m4b", "mp2": return "高品质"
+        default: return "在线播放"
         }
     }
 
     private var controls: some View {
-        HStack(spacing: 26) {
+        HStack(spacing: 10) {
             Button {
                 player.toggleShuffle()
             } label: {
                 Image(systemName: "shuffle")
             }
-            .buttonStyle(TVCircleButtonStyle(diameter: 66, iconSize: 26, activeTint: player.shuffleEnabled ? TVStyle.accent : nil))
+            .buttonStyle(TVTransportButtonStyle(size: 27, width: 74, height: 70, active: player.shuffleEnabled))
             .tvCustomFocus()
 
             Button {
@@ -229,7 +242,7 @@ struct TVNowPlayingView: View {
             } label: {
                 Image(systemName: "backward.end.fill")
             }
-            .buttonStyle(TVCircleButtonStyle(diameter: 80, iconSize: 32))
+            .buttonStyle(TVTransportButtonStyle(size: 38, width: 96, height: 84))
             .tvCustomFocus()
 
             Button {
@@ -238,7 +251,7 @@ struct TVNowPlayingView: View {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .offset(x: player.isPlaying ? 0 : 3)
             }
-            .buttonStyle(TVCircleButtonStyle(diameter: 104, iconSize: 42))
+            .buttonStyle(TVTransportButtonStyle(size: 54, width: 116, height: 92))
             .tvCustomFocus()
 
             Button {
@@ -246,7 +259,7 @@ struct TVNowPlayingView: View {
             } label: {
                 Image(systemName: "forward.end.fill")
             }
-            .buttonStyle(TVCircleButtonStyle(diameter: 80, iconSize: 32))
+            .buttonStyle(TVTransportButtonStyle(size: 38, width: 96, height: 84))
             .tvCustomFocus()
 
             Button {
@@ -254,10 +267,10 @@ struct TVNowPlayingView: View {
             } label: {
                 Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
             }
-            .buttonStyle(TVCircleButtonStyle(diameter: 66, iconSize: 26, activeTint: player.repeatMode == .off ? nil : TVStyle.accent))
+            .buttonStyle(TVTransportButtonStyle(size: 27, width: 74, height: 70, active: player.repeatMode != .off))
             .tvCustomFocus()
         }
-        .padding(.top, 4)
+        .frame(maxWidth: .infinity)
         .focusSection()
     }
 
@@ -291,28 +304,22 @@ struct TVNowPlayingView: View {
         let current = lyrics.currentIndex(at: displayProgress)
         return ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 30) {
-                    ForEach(lyrics.lines) { line in
-                        let active = line.id == current
-                        Text(line.text)
-                            .font(.system(size: active ? 50 : 38, weight: active ? .bold : .semibold))
-                            .foregroundStyle(active ? Color.white : Color.white.opacity(0.30))
-                            .shadow(color: .black.opacity(active ? 0.35 : 0), radius: 12, y: 4)
-                            .lineSpacing(6)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 34) {
+                    ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
+                        lyricLine(index: index, line: line, current: current)
                             .id(line.id)
                     }
                 }
-                .padding(.vertical, 380)
-                .padding(.horizontal, 10)
+                .padding(.vertical, 360)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .mask(
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0.0),
-                        .init(color: .black, location: 0.16),
-                        .init(color: .black, location: 0.84),
+                        .init(color: .black, location: 0.15),
+                        .init(color: .black, location: 0.85),
                         .init(color: .clear, location: 1.0)
                     ],
                     startPoint: .top, endPoint: .bottom
@@ -323,19 +330,64 @@ struct TVNowPlayingView: View {
             }
             .onChange(of: current) { index in
                 guard let index else { return }
-                withAnimation(.easeInOut(duration: 0.45)) {
+                withAnimation(.easeInOut(duration: 0.5)) {
                     proxy.scrollTo(index, anchor: .center)
                 }
             }
         }
     }
+
+    /// 非当前行：按距当前行的远近逐渐变淡（原版歌词样式）
+    @ViewBuilder
+    private func lyricLine(index: Int, line: TVLyricLine, current: Int?) -> some View {
+        if let current, line.id == current {
+            karaokeLine(index: index, line: line)
+        } else {
+            let distance = current.map { abs(line.id - $0) } ?? 0
+            Text(line.text)
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(distance == 1 ? 0.40 : (distance == 2 ? 0.30 : 0.22)))
+                .lineSpacing(8)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// 当前行：已唱部分纯白、未唱部分半透明（卡拉 OK 逐字填充）
+    private func karaokeLine(index: Int, line: TVLyricLine) -> some View {
+        let start = line.time
+        let end: TimeInterval = {
+            if index + 1 < lyrics.lines.count { return max(lyrics.lines[index + 1].time, start + 0.4) }
+            return start + 8
+        }()
+        let fraction = min(1, max(0, (displayProgress - start) / (end - start)))
+        return ZStack(alignment: .leading) {
+            Text(line.text)
+                .foregroundStyle(Color.white.opacity(0.42))
+            Text(line.text)
+                .foregroundStyle(Color.white)
+                .mask(alignment: .leading) {
+                    GeometryReader { geo in
+                        Rectangle()
+                            .frame(width: geo.size.width * fraction, height: geo.size.height)
+                    }
+                }
+        }
+        .font(.system(size: 52, weight: .bold))
+        .lineSpacing(8)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .shadow(color: .black.opacity(0.35), radius: 14, y: 4)
+        .animation(.linear(duration: 0.25), value: fraction)
+    }
 }
 
-// MARK: - 可聚焦进度条（遥控器左右键 ±10 秒）
+// MARK: - 进度条（原版样式：细胶囊轨道 + 左侧已播 / 中间音质徽章 / 右侧剩余时间；聚焦后可左右键 ±10 秒）
 
 struct TVSeekBar: View {
     let progress: TimeInterval
     let duration: TimeInterval
+    var badge: String? = nil
     let onSeek: (TimeInterval) -> Void
 
     @FocusState private var focused: Bool
@@ -350,47 +402,53 @@ struct TVSeekBar: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(focused ? 0.30 : 0.20))
-                        .frame(height: focused ? 14 : 8)
+                        .fill(Color.white.opacity(focused ? 0.36 : 0.26))
+                        .frame(height: focused ? 10 : 6)
                     Capsule()
                         .fill(Color.white)
-                        .frame(width: max(focused ? 14 : 8, geo.size.width * fraction), height: focused ? 14 : 8)
+                        .frame(width: max(focused ? 10 : 6, geo.size.width * fraction), height: focused ? 10 : 6)
                     if focused {
                         Circle()
                             .fill(Color.white)
                             .frame(width: 24, height: 24)
-                            .shadow(color: .black.opacity(0.4), radius: 6, y: 2)
+                            .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
                             .offset(x: max(0, min(geo.size.width - 24, geo.size.width * fraction - 12)))
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .center)
             }
-            .frame(height: 26)
+            .frame(height: 28)
 
-            HStack {
+            HStack(alignment: .center) {
                 Text(Self.format(progress))
-                    .font(.system(size: 18, weight: .medium).monospacedDigit())
-                    .foregroundStyle(focused ? .white : TVStyle.secondaryText)
+                    .font(.system(size: 19, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.72))
                 Spacer()
                 if focused {
                     Text("◀ ▶ 快退 / 快进 10 秒")
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(TVStyle.secondaryText)
+                        .foregroundStyle(Color.white.opacity(0.78))
+                } else if let badge {
+                    HStack(spacing: 6) {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(badge)
+                            .font(.system(size: 15, weight: .medium))
+                    }
+                    .foregroundStyle(Color.white.opacity(0.80))
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 5)
+                    .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
                 }
                 Spacer()
-                Text(Self.format(duration))
-                    .font(.system(size: 18, weight: .medium).monospacedDigit())
-                    .foregroundStyle(focused ? .white : TVStyle.secondaryText)
+                Text("-" + Self.format(max(0, duration - progress)))
+                    .font(.system(size: 19, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.72))
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.white.opacity(focused ? 0.13 : 0.0))
-        }
-        .scaleEffect(focused ? 1.03 : 1.0)
-        .animation(.easeOut(duration: 0.16), value: focused)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
         .focusable()
         .focused($focused)
         .onMoveCommand { direction in

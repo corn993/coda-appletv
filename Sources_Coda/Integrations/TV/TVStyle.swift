@@ -79,6 +79,44 @@ struct TVArtwork: View {
     }
 }
 
+/// 正在播放页的全屏流体背景（对照原版 Coda NowPlayingFluidBackground）：
+/// 封面大幅模糊 + 提饱和，叠加自上而下的暗色渐变，保证白字可读。
+struct TVFluidBackdrop: View {
+    let artworkURL: String?
+
+    var body: some View {
+        ZStack {
+            TVStyle.background
+            if let artworkURL, let url = URL(string: artworkURL) {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .blur(radius: 72)
+                            .saturation(1.55)
+                            .brightness(-0.04)
+                            .scaleEffect(1.6)
+                    default:
+                        Color.clear
+                    }
+                }
+            }
+            LinearGradient(
+                stops: [
+                    .init(color: Color.black.opacity(0.36), location: 0.0),
+                    .init(color: Color.black.opacity(0.18), location: 0.40),
+                    .init(color: Color.black.opacity(0.46), location: 0.78),
+                    .init(color: Color.black.opacity(0.74), location: 1.0)
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
+        .ignoresSafeArea()
+    }
+}
+
 /// 封面：网盘缩略图优先，没有缩略图时通过 TVArtworkResolver 走多源封面 API 解析，失败显示渐变占位。
 struct TVCoverView: View {
     let title: String
@@ -219,6 +257,39 @@ struct TVCircleButtonStyle: ButtonStyle {
                 }
                 .scaleEffect(isFocused ? 1.12 : (configuration.isPressed ? 0.94 : 1.0))
                 .shadow(color: .black.opacity(isFocused ? 0.4 : 0), radius: 16, y: 8)
+                .animation(.easeOut(duration: 0.14), value: isFocused)
+        }
+    }
+}
+
+/// 播放控制图标键（对照原版 Coda 播放页）：默认纯白图标；启用状态（随机/循环）为半透明白底；
+/// 聚焦时变为白底黑图标的圆角块并放大。
+struct TVTransportButtonStyle: ButtonStyle {
+    var size: CGFloat = 36
+    var width: CGFloat = 96
+    var height: CGFloat = 88
+    var active: Bool = false
+    func makeBody(configuration: Configuration) -> some View {
+        StyleBody(configuration: configuration, size: size, width: width, height: height, active: active)
+    }
+    private struct StyleBody: View {
+        let configuration: Configuration
+        let size: CGFloat
+        let width: CGFloat
+        let height: CGFloat
+        let active: Bool
+        @Environment(\.isFocused) private var isFocused
+        var body: some View {
+            configuration.label
+                .font(.system(size: size, weight: .semibold))
+                .frame(width: width, height: height)
+                .foregroundStyle(isFocused ? Color.black : Color.white)
+                .background(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(isFocused ? Color.white : (active ? Color.white.opacity(0.16) : Color.clear))
+                )
+                .scaleEffect(isFocused ? 1.06 : (configuration.isPressed ? 0.94 : 1.0))
+                .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: 18, y: 8)
                 .animation(.easeOut(duration: 0.14), value: isFocused)
         }
     }
