@@ -20,29 +20,32 @@ struct TVAmbientBackdrop: View {
     var intensity: Double = 0.62
 
     var body: some View {
-        ZStack {
-            TVStyle.background
-            if let artworkURL, let url = URL(string: artworkURL) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .blur(radius: 90)
-                            .scaleEffect(1.45)
-                            .opacity(intensity)
-                    default:
-                        Color.clear
+        // 封面模糊层用 overlay 叠加并裁剪：只绘制、不参与尺寸计算，避免图片撑大宿主布局。
+        TVStyle.background
+            .overlay {
+                if let artworkURL, let url = URL(string: artworkURL) {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let image) = phase {
+                            image.resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .blur(radius: 90)
+                                .scaleEffect(1.45)
+                                .opacity(intensity)
+                        } else {
+                            Color.clear
+                        }
                     }
                 }
             }
-            LinearGradient(
-                colors: [Color.black.opacity(0.28), Color.black.opacity(0.10), Color.black.opacity(0.62)],
-                startPoint: .top, endPoint: .bottom
-            )
-        }
-        .ignoresSafeArea()
+            .overlay {
+                LinearGradient(
+                    colors: [Color.black.opacity(0.28), Color.black.opacity(0.10), Color.black.opacity(0.62)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+            .clipped()
+            .ignoresSafeArea()
     }
 }
 
@@ -85,35 +88,37 @@ struct TVFluidBackdrop: View {
     let artworkURL: String?
 
     var body: some View {
-        ZStack {
-            TVStyle.background
-            if let artworkURL, let url = URL(string: artworkURL) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .blur(radius: 72)
-                            .saturation(1.55)
-                            .brightness(-0.04)
-                            .scaleEffect(1.6)
-                    default:
-                        Color.clear
+        TVStyle.background
+            .overlay {
+                if let artworkURL, let url = URL(string: artworkURL) {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let image) = phase {
+                            image.resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .blur(radius: 72)
+                                .saturation(1.55)
+                                .brightness(-0.04)
+                                .scaleEffect(1.6)
+                        } else {
+                            Color.clear
+                        }
                     }
                 }
             }
-            LinearGradient(
-                stops: [
-                    .init(color: Color.black.opacity(0.36), location: 0.0),
-                    .init(color: Color.black.opacity(0.18), location: 0.40),
-                    .init(color: Color.black.opacity(0.46), location: 0.78),
-                    .init(color: Color.black.opacity(0.74), location: 1.0)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        }
-        .ignoresSafeArea()
+            .overlay {
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.black.opacity(0.36), location: 0.0),
+                        .init(color: Color.black.opacity(0.18), location: 0.40),
+                        .init(color: Color.black.opacity(0.46), location: 0.78),
+                        .init(color: Color.black.opacity(0.74), location: 1.0)
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+            .clipped()
+            .ignoresSafeArea()
     }
 }
 
