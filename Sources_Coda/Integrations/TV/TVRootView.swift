@@ -323,7 +323,7 @@ struct TVHomeView: View {
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 8)
-            .padding(.bottom, player.currentTrack != nil ? 130 : 28)
+            .padding(.bottom, player.currentTrack != nil ? 210 : 28)
         }
     }
 
