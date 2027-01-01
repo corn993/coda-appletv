@@ -29,7 +29,8 @@ public struct TVRootView: View {
                            },
                            onOpenBaidu: { screen = .baiduSettings },
                            onOpenPlayer: { screen = .nowPlaying },
-                           onPlay: { play($0) })
+                           onPlay: { play($0) },
+                           onPlayMode: { songs, shuffled in play(songs, shuffled: shuffled) })
             case .nowPlaying:
                 TVNowPlayingView(player: player, store: store, onClose: { screen = .home })
             case .settings:
@@ -56,6 +57,22 @@ public struct TVRootView: View {
         let tracks = store.tracks
         guard let track = tracks.first(where: { $0.id == song.trackID }) else { return }
         player.play(tracks: tracks, source: .cloud, startAt: track)
+        screen = .nowPlaying
+    }
+
+    /// 首页听歌模式：按给定子集（保持曲库顺序）建立播放队列，随机模式同时打开播放器随机。
+    private func play(_ songs: [BaiduSong], shuffled: Bool) {
+        let all = store.tracks
+        guard !all.isEmpty else { return }
+        let wanted = Set(songs.map { $0.trackID })
+        let subset = all.filter { wanted.contains($0.id) }
+        var queue = subset.isEmpty ? all : subset
+        if shuffled {
+            queue.shuffle()
+            if !player.shuffleEnabled { player.toggleShuffle() }
+        }
+        guard let first = queue.first else { return }
+        player.play(tracks: queue, source: .cloud, startAt: first)
         screen = .nowPlaying
     }
 
@@ -168,6 +185,7 @@ struct TVHomeView: View {
     let onOpenBaidu: () -> Void
     let onOpenPlayer: () -> Void
     let onPlay: (BaiduSong) -> Void
+    let onPlayMode: (_ songs: [BaiduSong], _ shuffled: Bool) -> Void
 
     @FocusState private var focusedSongID: Int?
     @State private var currentCoverURL: String?
@@ -299,12 +317,62 @@ struct TVHomeView: View {
     private var libraryContent: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 40) {
+                modeSection
                 shelfSection
                 allSongsSection
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 8)
             .padding(.bottom, player.currentTrack != nil ? 130 : 28)
+        }
+    }
+
+    // MARK: 听歌模式（对照原版 Coda 首页的方形色块卡片排）
+
+    private var losslessSongs: [BaiduSong] {
+        songs.filter { TVAudioQuality.isLossless(path: $0.path) }
+    }
+
+    private var modeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("听歌模式")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(.white)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 26) {
+                    TVHomeModeCard(
+                        title: "全部播放",
+                        caption: "\(songs.count) 首 · 按顺序",
+                        systemImage: "play.fill",
+                        colors: [Color(red: 0.973, green: 0.357, blue: 0.357), Theme.accentDeep],
+                        action: { onPlayMode(songs, false) }
+                    )
+                    TVHomeModeCard(
+                        title: "随机漫游",
+                        caption: "打乱顺序随机听",
+                        systemImage: "shuffle",
+                        colors: [Color(red: 0.42, green: 0.36, blue: 0.95), Color(red: 0.25, green: 0.20, blue: 0.62)],
+                        action: { onPlayMode(songs, true) }
+                    )
+                    TVHomeModeCard(
+                        title: "无损音源",
+                        caption: losslessSongs.isEmpty ? "暂无无损 · 播放全部" : "\(losslessSongs.count) 首无损",
+                        systemImage: "waveform",
+                        colors: [Color(red: 0.10, green: 0.66, blue: 0.60), Color(red: 0.04, green: 0.38, blue: 0.42)],
+                        action: { onPlayMode(losslessSongs.isEmpty ? songs : losslessSongs, false) }
+                    )
+                    TVHomeModeCard(
+                        title: "最近添加",
+                        caption: "最新入库的 \(min(songs.count, 14)) 首",
+                        systemImage: "clock.arrow.circlepath",
+                        colors: [Color(red: 0.30, green: 0.52, blue: 0.96), Color(red: 0.14, green: 0.26, blue: 0.62)],
+                        action: { onPlayMode(Array(songs.prefix(14)), false) }
+                    )
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 16)
+            }
+            .padding(.horizontal, -10)
         }
     }
 
