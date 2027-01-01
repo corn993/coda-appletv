@@ -168,24 +168,29 @@ struct TVHomeView: View {
     private var songs: [BaiduSong] { store.songs }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
-            VStack(spacing: 0) {
-                topBar
-                if songs.isEmpty {
-                    emptyState
-                } else {
-                    libraryContent
+        // 用 GeometryReader 把主页容器尺寸锁定为屏幕大小：避免 ScrollView 内容把 VStack 撑高后整体居中溢出
+        //（顶栏被顶出屏幕、贴底的迷你播放条落到屏幕外）。
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
+                VStack(spacing: 0) {
+                    topBar
+                    if songs.isEmpty {
+                        emptyState
+                    } else {
+                        libraryContent
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+
+                if player.currentTrack != nil {
+                    TVMiniPlayerBar(player: player, coverURL: currentCoverURL, onOpenPlayer: onOpenPlayer)
+                        .padding(.horizontal, TVStyle.pagePadding)
+                        .padding(.bottom, 26)
                 }
             }
-            if player.currentTrack != nil {
-                TVMiniPlayerBar(player: player, coverURL: currentCoverURL, onOpenPlayer: onOpenPlayer)
-                    .padding(.horizontal, TVStyle.pagePadding)
-                    .padding(.bottom, 26)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .animation(.easeOut(duration: 0.22), value: player.currentTrack?.id)
         .ignoresSafeArea(edges: .bottom)
         .task(id: player.currentTrack?.id) { await refreshCurrentCover() }
     }
