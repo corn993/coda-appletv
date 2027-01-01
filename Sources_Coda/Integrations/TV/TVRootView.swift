@@ -19,7 +19,7 @@ public struct TVRootView: View {
     public init() {}
 
     public var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             switch screen {
             case .home:
                 TVHomeView(store: store, player: player,
@@ -36,6 +36,13 @@ public struct TVRootView: View {
                 TVSettingsView(store: store, initialRoute: settingsInitialRoute, onClose: { screen = .home })
             case .baiduSettings:
                 TVSettingsView(store: store, initialRoute: .baidu, onClose: { screen = .home })
+            }
+
+            // 底部迷你播放条挂在根视图层（而非主页内部），避免主页 VStack 在播放开始后动态插入底部子视图时被撑高错位。
+            if screen == .home, player.currentTrack != nil {
+                TVMiniPlayerBar(player: player, onOpenPlayer: { screen = .nowPlaying })
+                    .padding(.horizontal, TVStyle.pagePadding)
+                    .padding(.bottom, 24)
             }
         }
         .preferredColorScheme(.dark)
@@ -168,8 +175,6 @@ struct TVHomeView: View {
     private var songs: [BaiduSong] { store.songs }
 
     var body: some View {
-        // 迷你播放条作为 VStack 的最后一个子视图参与常规布局（不叠层、不用 GeometryReader），
-        // 这样曲库滚动区会自动收缩，顶栏固定在顶部、迷你条始终贴在屏幕底部。
         ZStack {
             TVAmbientBackdrop(artworkURL: currentCoverURL, intensity: 0.30)
             VStack(spacing: 0) {
@@ -179,14 +184,7 @@ struct TVHomeView: View {
                 } else {
                     libraryContent
                 }
-                if player.currentTrack != nil {
-                    TVMiniPlayerBar(player: player, coverURL: currentCoverURL, onOpenPlayer: onOpenPlayer)
-                        .padding(.horizontal, TVStyle.pagePadding)
-                        .padding(.top, 8)
-                        .padding(.bottom, 24)
-                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .ignoresSafeArea(edges: .bottom)
         .task(id: player.currentTrack?.id) { await refreshCurrentCover() }
@@ -306,7 +304,7 @@ struct TVHomeView: View {
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 8)
-            .padding(.bottom, 28)
+            .padding(.bottom, player.currentTrack != nil ? 130 : 28)
         }
     }
 

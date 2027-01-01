@@ -7,17 +7,21 @@ struct TVMiniPlayerBar: View {
     @ObservedObject var player: PlayerService
     /// 进度来自独立的 PlaybackClock 高频发布，单独观察才能让底部进度条随时间推进
     @ObservedObject private var clock: PlaybackClock
-    var coverURL: String? = nil
     let onOpenPlayer: () -> Void
 
-    init(player: PlayerService, coverURL: String? = nil, onOpenPlayer: @escaping () -> Void) {
+    @State private var resolvedCover: String?
+
+    init(player: PlayerService, onOpenPlayer: @escaping () -> Void) {
         self._player = ObservedObject(wrappedValue: player)
         self._clock = ObservedObject(wrappedValue: player.clock)
-        self.coverURL = coverURL
         self.onOpenPlayer = onOpenPlayer
     }
 
     private var track: Track? { player.currentTrack }
+
+    private var displayCover: String? {
+        resolvedCover ?? track?.album.picUrl
+    }
 
     private var fraction: Double {
         guard player.duration > 1 else { return 0 }
@@ -41,7 +45,7 @@ struct TVMiniPlayerBar: View {
                 onOpenPlayer()
             } label: {
                 HStack(spacing: 14) {
-                    TVArtwork(urlString: coverURL ?? track?.album.picUrl, cornerRadius: 12, symbolSize: 22)
+                    TVArtwork(urlString: displayCover, cornerRadius: 12, symbolSize: 22)
                         .frame(width: 54, height: 54)
                         .overlay {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -123,6 +127,21 @@ struct TVMiniPlayerBar: View {
         }
         .overlay(alignment: .bottom) { scrubber }
         .clipShape(Capsule(style: .continuous))
+        .task(id: track?.id) { await resolveCover() }
+    }
+
+    /// 封面解析与正在播放页一致：网盘缩略图优先，其次多源封面 API
+    private func resolveCover() async {
+        guard let track else {
+            resolvedCover = nil
+            return
+        }
+        if let song = BaiduDriveStore.shared.song(forTrackID: track.id) {
+            let url = await TVArtworkResolver.shared.resolvedURL(title: song.name, artist: song.artist, thumbnail: song.thumbnailURL)
+            resolvedCover = url?.absoluteString
+        } else {
+            resolvedCover = track.album.picUrl
+        }
     }
 
     /// 贴在胶囊底部的极细进度条（原版 AppleMusicCapsuleScrubber 样式）
