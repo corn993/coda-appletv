@@ -43,9 +43,6 @@ struct TVMediaSettingsView: View {
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 50)
         }
-        .onExitCommand {
-            if TVBackGuard.allow() { onBack() }
-        }
         .onChange(of: config) { newValue in
             newValue.save()
             TVArtworkResolver.shared.invalidate()
@@ -117,7 +114,7 @@ struct TVMediaSettingsView: View {
             .tvCustomFocus()
 
             Button("返回设置") {
-                if TVBackGuard.allow() { onBack() }
+                onBack()
             }
             .buttonStyle(TVPillButtonStyle())
             .tvCustomFocus()

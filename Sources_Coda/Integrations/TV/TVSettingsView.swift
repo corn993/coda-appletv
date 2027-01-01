@@ -78,6 +78,7 @@ struct TVSettingsView: View {
     let onClose: () -> Void
 
     @State private var route: TVSettingsRoute = .root
+    @State private var baiduBrowsing = false
     @StateObject private var auth = TVBaiduAuthModel()
 
     var body: some View {
@@ -86,22 +87,35 @@ struct TVSettingsView: View {
             switch route {
             case .root:
                 rootView
-                    .onExitCommand {
-                        // 一次 Menu 按压只允许退一级：避免子页返回时同一次按压又触发根页的 onClose 直接退回桌面
-                        if TVBackGuard.allow() { onClose() }
-                    }
             case .baidu:
-                TVBaiduView(store: store, auth: auth, onBack: { route = .root })
+                TVBaiduView(store: store, auth: auth, browsing: $baiduBrowsing, onBack: { route = .root })
             case .lyrics:
-                TVMediaSettingsView(onBack: {
-                    if TVBackGuard.allow() { route = .root }
-                })
+                TVMediaSettingsView(onBack: { route = .root })
             case .source, .about:
                 TVSettingsDetailView(route: route, store: store,
-                                     onBack: {
-                                         if TVBackGuard.allow() { route = .root }
-                                     },
-                                     onOpenBaidu: { route = .baidu })
+                                     onBack: { route = .root },
+                                     onOpenBaidu: {
+                                         baiduBrowsing = false
+                                         route = .baidu
+                                     })
+            }
+        }
+        // 返回键只在设置页这个始终存在的容器上处理一次：
+        // 1) 子页不会再因为焦点落在已消失的根页按钮上而误触发 onClose 直接退回桌面；
+        // 2) TVBackGuard 挡住同一次 Menu 按压在新旧视图上的重复派发，保证一次只退一级。
+        .onExitCommand {
+            guard TVBackGuard.allow() else { return }
+            switch route {
+            case .root:
+                onClose()
+            case .baidu:
+                if baiduBrowsing {
+                    baiduBrowsing = false
+                } else {
+                    route = .root
+                }
+            case .lyrics, .source, .about:
+                route = .root
             }
         }
         .onAppear {
@@ -134,6 +148,7 @@ struct TVSettingsView: View {
                 VStack(spacing: 14) {
                     // 每一行都必须是 Button（tvOS 上只有可聚焦控件才能被遥控器选中）
                     Button {
+                        baiduBrowsing = false
                         route = .baidu
                     } label: {
                         settingsRow(icon: "cloud.fill", tint: TVStyle.accent,
@@ -225,9 +240,9 @@ struct TVSettingsView: View {
 struct TVBaiduView: View {
     @ObservedObject var store: BaiduDriveStore
     @ObservedObject var auth: TVBaiduAuthModel
+    @Binding var browsing: Bool
     let onBack: () -> Void
 
-    @State private var browsing = false
     @State private var browsePath = "/"
     @State private var browseItems: [BaiduCloudItem] = []
     @State private var browseLoading = false
@@ -278,9 +293,6 @@ struct TVBaiduView: View {
         }
         .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 50)
-        .onExitCommand {
-            if TVBackGuard.allow() { onBack() }
-        }
     }
 
     // 未授权：设备码扫码
@@ -603,9 +615,6 @@ struct TVBaiduView: View {
         }
         .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 50)
-        .onExitCommand {
-            if TVBackGuard.allow() { browsing = false }
-        }
     }
 
     private func loadBrowse() async {
@@ -653,9 +662,6 @@ struct TVSettingsDetailView: View {
             }
             .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 50)
-        }
-        .onExitCommand {
-            if TVBackGuard.allow() { onBack() }
         }
     }
 
@@ -708,7 +714,7 @@ struct TVSettingsDetailView: View {
                     .tvCustomFocus()
 
                     Button("返回设置") {
-                        if TVBackGuard.allow() { onBack() }
+                        onBack()
                     }
                     .buttonStyle(TVPillButtonStyle())
                     .tvCustomFocus()
@@ -743,7 +749,7 @@ struct TVSettingsDetailView: View {
                 "不包含任何插件账号登录，不依赖网页 Cookie。"
             ])
             Button("返回设置") {
-                if TVBackGuard.allow() { onBack() }
+                onBack()
             }
             .buttonStyle(TVPillButtonStyle())
             .tvCustomFocus()
