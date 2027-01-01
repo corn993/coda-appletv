@@ -92,6 +92,47 @@ enum TVDemo {
         let tracks = songs.map { $0.makeTrack() }
         player.play(tracks: tracks, source: .cloud, startAt: tracks.first)
     }
+
+    /// 演示曲目没有真实音源：生成一段静音 WAV，让正在播放页的进度条、歌词与时长正常推进。
+    @MainActor
+    static func audioURL(for track: Track) -> URL? {
+        guard isEnabled, let song = BaiduDriveStore.shared.song(forTrackID: track.id),
+              song.fsID.hasPrefix("demo-") else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("coda_tv_demo_\(song.fsID).wav")
+        if FileManager.default.fileExists(atPath: url.path) { return url }
+
+        let sampleRate: UInt32 = 8000
+        let seconds: UInt32 = 120
+        let channels: UInt16 = 1
+        let bits: UInt16 = 16
+        let byteRate = sampleRate * UInt32(channels) * UInt32(bits) / 8
+        let dataSize = byteRate * seconds
+
+        var data = Data()
+        func le<T: FixedWidthInteger>(_ value: T) -> Data {
+            var v = value.littleEndian
+            return withUnsafeBytes(of: &v) { Data($0) }
+        }
+        data.append(contentsOf: Array("RIFF".utf8))
+        data.append(le(UInt32(36 + dataSize)))
+        data.append(contentsOf: Array("WAVEfmt ".utf8))
+        data.append(le(UInt32(16)))
+        data.append(le(UInt16(1)))
+        data.append(le(channels))
+        data.append(le(sampleRate))
+        data.append(le(byteRate))
+        data.append(le(channels * bits / 8))
+        data.append(le(bits))
+        data.append(contentsOf: Array("data".utf8))
+        data.append(le(dataSize))
+        data.append(Data(count: Int(dataSize)))
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
 }
 
 // MARK: - 音乐库主页

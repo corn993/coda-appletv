@@ -57,8 +57,13 @@ jobs:
           mkdir -p preview
           shoot() {
             name="$1"; screen="$2"; demo="$3"; wait="$4"
+            xcrun simctl terminate "$UDID" com.cloudmusictv.app >/dev/null 2>&1 || true
+            sleep 1
             SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" \
-              xcrun simctl launch --terminate-running-process "$UDID" com.cloudmusictv.app || true
+              xcrun simctl launch "$UDID" com.cloudmusictv.app || true
+            # 终止旧进程后 SpringBoard 回到主屏可能比新进程启动慢，再激活一次确保 App 在前台
+            sleep 1.5
+            xcrun simctl launch "$UDID" com.cloudmusictv.app >/dev/null 2>&1 || true
             sleep "$wait"
             xcrun simctl io "$UDID" screenshot "preview/${name}.png" || true
             xcrun simctl spawn "$UDID" launchctl list | grep -i cloudmusic > "preview/${name}.running" || echo "NOT_RUNNING" > "preview/${name}.running"

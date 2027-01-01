@@ -1652,6 +1652,16 @@ final class PlayerService: ObservableObject {
                                   generation: generation, resumeAt: resumeAt)
             return
         }
+#if os(tvOS)
+        // 模拟器预览用的演示曲目：播放本地生成的静音 WAV，不走在线插件音源。
+        if let demoURL = TVDemo.audioURL(for: track) {
+            guard generation == resolveGeneration else { return }
+            _ = await loadResolvedURL(track, url: demoURL,
+                                      durationMS: track.durationMS > 0 ? track.durationMS : nil,
+                                      generation: generation, resumeAt: resumeAt)
+            return
+        }
+#endif
         let cacheEnabled = SettingsManager.shared.enableAudioCache && !skipsLocalCopies
         // A stream found by a fresh resolution is the best the sources had
         // for the goal; one found after a source failed may not be.
