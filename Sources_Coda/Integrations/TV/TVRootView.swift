@@ -38,7 +38,8 @@ public struct TVRootView: View {
             case .coverFlow:
                 TVCoverFlowView(store: store, player: player,
                                 onClose: { screen = .home },
-                                onPlayAlbum: { album in play(album.songs, shuffled: false) })
+                                onPlayAlbum: { songs in play(songs, shuffled: false) },
+                                onPlaySong: { play($0) })
             case .settings:
                 TVSettingsView(store: store, initialRoute: settingsInitialRoute, onClose: { screen = .home })
             case .baiduSettings:
