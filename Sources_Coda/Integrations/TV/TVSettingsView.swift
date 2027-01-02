@@ -149,7 +149,7 @@ struct TVSettingsView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Coda TV · 0.9.9")
+                Text("Coda TV · 0.9.10")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(TVStyle.secondaryText)
             }
@@ -210,7 +210,7 @@ struct TVSettingsView: View {
                     } label: {
                         settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
                                     title: "关于 Coda TV",
-                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.9",
+                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.10",
                                     showsChevron: true)
                     }
                     .buttonStyle(TVRowButtonStyle())
@@ -766,7 +766,7 @@ struct TVSettingsDetailView: View {
 
     private var aboutContent: some View {
         VStack(alignment: .leading, spacing: 22) {
-            infoCard(title: "Coda TV 0.9.9", lines: [
+            infoCard(title: "Coda TV 0.9.10", lines: [
                 "基于原版 Coda 源码移植的 tvOS 版本，包名 com.cloudmusictv.app。",
                 "保留原版播放引擎、播放队列、进度与歌词链路，界面针对 Apple TV 遥控器重新排布。",
                 "歌词支持逐行与逐字同步（AMLL TTML / YRC / LRC），自动过滤作词、作曲与版权声明；封面自动匹配多源；",

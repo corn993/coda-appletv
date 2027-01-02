@@ -94,7 +94,9 @@ final class TVLyricsModel: ObservableObject {
     }
 
     func currentIndex(at time: TimeInterval) -> Int? {
-        guard !lines.isEmpty else { return nil }
+        guard let first = lines.first else { return nil }
+        // 前奏阶段（还没到第一句歌词）不选中任何行
+        guard time + 0.15 >= first.time else { return nil }
         var result = 0
         for (index, line) in lines.enumerated() {
             if line.time <= time + 0.15 { result = index } else { break }
