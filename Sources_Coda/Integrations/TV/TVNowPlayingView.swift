@@ -1,28 +1,22 @@
 #if os(tvOS)
 import SwiftUI
+import Combine
 
 // MARK: - 正在播放页（对照原版 Coda 播放界面：大封面 + 标题/歌手 + 细进度条 + 纯图标控制键 + 卡拉OK歌词）
 
 struct TVNowPlayingView: View {
     @ObservedObject var player: PlayerService
     @ObservedObject var store: BaiduDriveStore
-    /// 播放位置/进度由独立的 PlaybackClock 高频发布（PlayerService 本身不会因每帧进度变化而刷新），
-    /// 必须单独观察它，进度条、时间与歌词才会随时间走。
-    @ObservedObject private var clock: PlaybackClock
     let onClose: () -> Void
 
     init(player: PlayerService, store: BaiduDriveStore, onClose: @escaping () -> Void) {
         self._player = ObservedObject(wrappedValue: player)
         self._store = ObservedObject(wrappedValue: store)
-        self._clock = ObservedObject(wrappedValue: player.clock)
         self.onClose = onClose
     }
 
-    @StateObject private var lyrics = TVLyricsModel()
     @State private var seekPreview: TimeInterval?
     @State private var coverURL: String?
-    /// 最近一次收到播放进度的时间：用于在两帧进度之间按帧插值，让逐字填充连续顺滑（引擎约每 80ms 才报一次进度）
-    @State private var clockAnchor = Date()
     @FocusState private var initialFocus: PlayFocus?
 
     private enum PlayFocus: Hashable { case play }
@@ -31,9 +25,6 @@ struct TVNowPlayingView: View {
     private var totalDuration: TimeInterval {
         if player.duration > 1 { return player.duration }
         return track?.duration ?? 0
-    }
-    private var displayProgress: TimeInterval {
-        seekPreview ?? clock.progress
     }
 
     var body: some View {
@@ -58,29 +49,16 @@ struct TVNowPlayingView: View {
         }
         .task(id: track?.id) {
             seekPreview = nil
-            await lyrics.load(for: track, store: store)
         }
         .task(id: track?.id) {
             await refreshCover()
         }
-        .onChange(of: clock.progress) { _ in
-            clockAnchor = Date()
-            if let preview = seekPreview, abs(preview - clock.progress) < 1.2 {
+        // 只在后台监听引擎进度用于收起拖动预览，不再让整页随进度高频重绘。
+        .onReceive(player.clock.$progress) { value in
+            if let preview = seekPreview, abs(preview - value) < 1.2 {
                 seekPreview = nil
             }
         }
-    }
-
-    /// 把 80ms 一次的真实进度插值到每一帧：`clock.progress` + 距上次上报的实际经过时间。
-    /// 暂停或拖动进度条时不做外推。
-    private func smoothTime(at date: Date) -> TimeInterval {
-        if let preview = seekPreview { return preview }
-        let base = clock.progress
-        guard player.isPlaying else { return base }
-        let delta = min(0.25, max(0, date.timeIntervalSince(clockAnchor)))
-        let value = base + delta
-        let maxDuration = totalDuration > 0 ? totalDuration : value
-        return min(value, maxDuration)
     }
 
     /// 解析当前曲目封面：网盘缩略图优先，否则走多源封面 API
@@ -139,7 +117,8 @@ struct TVNowPlayingView: View {
             .padding(.top, 28)
             .frame(maxWidth: .infinity)
 
-            TVSeekBar(progress: displayProgress,
+            TVSeekBar(player: player,
+                      seekPreview: seekPreview,
                       duration: max(totalDuration, 0),
                       badge: qualityBadge,
                       onSeek: { target in
@@ -212,165 +191,63 @@ struct TVNowPlayingView: View {
         .focusSection()
     }
 
-    // MARK: 右栏：歌词
+    // MARK: 右栏：歌词（独立面板，逐字动画与逐行滚动都不再拖着整页 30fps 重绘）
 
     private var lyricsColumn: some View {
-        Group {
-            switch lyrics.state {
-            case .loaded:
-                lyricsScroll
-            case .empty:
-                VStack(spacing: 16) {
-                    Image(systemName: "text.quote")
-                        .font(.system(size: 54, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.28))
-                    Text("暂无歌词")
-                        .font(.system(size: 32, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.55))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            default:
-                ProgressView()
-                    .scaleEffect(1.6)
-                    .tint(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if !lyrics.badge.isEmpty, lyrics.state == .loaded {
-                HStack(spacing: 6) {
-                    Image(systemName: lyrics.isWordSynced ? "waveform.badge.mic" : "text.alignleft")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text(lyrics.badge)
-                        .font(.system(size: 15, weight: .medium))
-                }
-                .foregroundStyle(Color.white.opacity(0.66))
-                .padding(.horizontal, 13)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Color.white.opacity(0.10)))
-                .padding(.top, 8)
-                .padding(.trailing, 6)
-            }
-        }
-    }
-
-    private var lyricsScroll: some View {
-        let current = lyrics.currentIndex(at: displayProgress)
-        return ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 34) {
-                    ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
-                        lyricLine(index: index, line: line, current: current)
-                            .id(line.id)
-                    }
-                }
-                .padding(.vertical, 360)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.0),
-                        .init(color: .black, location: 0.15),
-                        .init(color: .black, location: 0.85),
-                        .init(color: .clear, location: 1.0)
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-            )
-            .onAppear {
-                if let current { proxy.scrollTo(current, anchor: .center) }
-            }
-            .onChange(of: current) { index in
-                guard let index else { return }
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    proxy.scrollTo(index, anchor: .center)
-                }
-            }
-        }
-    }
-
-    /// 非当前行：按距当前行的远近逐渐变淡（原版歌词样式）；有翻译时译文另起一行显示。
-    @ViewBuilder
-    private func lyricLine(index: Int, line: TVLyricLine, current: Int?) -> some View {
-        if let current, line.id == current {
-            karaokeLine(index: index, line: line)
-        } else {
-            let distance = current.map { abs(line.id - $0) } ?? 0
-            let alpha: Double = distance == 1 ? 0.40 : (distance == 2 ? 0.30 : 0.22)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(line.text)
-                    .font(.system(size: 40, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(alpha))
-                    .lineSpacing(8)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let translation = line.translation, !translation.isEmpty, translation != line.text {
-                    Text(translation)
-                        .font(.system(size: 27, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(alpha * 0.78))
-                        .lineSpacing(6)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// 当前行：已唱部分纯白、未唱部分半透明（卡拉 OK 逐字填充）。
-    /// 由 `TimelineView(.animation)` 按帧驱动：在两帧进度之间插值时间，逐字/逐行填充都按 60fps 连续推进；
-    /// 逐字歌词按音节时间累加进度；逐行歌词按行时间区间推进；若有翻译则在下方另起一行显示译文。
-    private func karaokeLine(index: Int, line: TVLyricLine) -> some View {
-        let nextTime: TimeInterval? = index + 1 < lyrics.lines.count ? lyrics.lines[index + 1].time : nil
-        return VStack(alignment: .leading, spacing: 10) {
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !player.isPlaying)) { context in
-                let fraction = lyrics.revealFraction(for: line, at: smoothTime(at: context.date), nextTime: nextTime)
-                ZStack(alignment: .leading) {
-                    Text(line.text)
-                        .foregroundStyle(Color.white.opacity(0.42))
-                    Text(line.text)
-                        .foregroundStyle(Color.white)
-                        .mask(alignment: .leading) {
-                            GeometryReader { geo in
-                                Rectangle()
-                                    .frame(width: geo.size.width * fraction, height: geo.size.height, alignment: .leading)
-                            }
-                        }
-                }
-            }
-            .font(.system(size: 52, weight: .bold))
-            .lineSpacing(8)
-            .fixedSize(horizontal: false, vertical: true)
-            .shadow(color: .black.opacity(0.35), radius: 14, y: 4)
-
-            if let translation = line.translation, !translation.isEmpty, translation != line.text {
-                Text(translation)
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.74))
-                    .lineSpacing(6)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        TVLyricsPanel(player: player, track: track, store: store, seekPreview: seekPreview)
     }
 }
 
 // MARK: - 进度条（原版样式：细胶囊轨道 + 左侧已播 / 中间音质徽章 / 右侧剩余时间；聚焦后可左右键 ±10 秒）
 
 struct TVSeekBar: View {
-    let progress: TimeInterval
+    let player: PlayerService
+    let seekPreview: TimeInterval?
     let duration: TimeInterval
     var badge: String? = nil
     let onSeek: (TimeInterval) -> Void
 
     @FocusState private var focused: Bool
 
-    private var fraction: Double {
+    /// 当前用于快进/快退与显示的位置：拖动预览优先，其余直接读引擎帧级播放位置。
+    private var liveProgress: TimeInterval {
+        seekPreview ?? player.livePlaybackTime
+    }
+
+    private func fraction(_ progress: TimeInterval) -> Double {
         guard duration > 0 else { return 0 }
         return min(1, max(0, progress / duration))
     }
 
     var body: some View {
+        let isFocused = focused
+        // 进度条/时间跟随引擎真实播放位置逐帧刷新（播放时约 30fps，暂停时静止）。
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !player.isPlaying && seekPreview == nil)) { _ in
+            content(progress: liveProgress, focused: isFocused)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .focusable()
+        .focused($focused)
+        .onMoveCommand { direction in
+            guard duration > 0 else { return }
+            // 直接读引擎位置（进行中的 seek 会返回目标位置），连续按快进/快退可正确累加。
+            let progress = player.livePlaybackTime
+            switch direction {
+            case .left:
+                onSeek(max(0, progress - 10))
+            case .right:
+                onSeek(min(max(0, duration - 1), progress + 10))
+            default:
+                break
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(progress: TimeInterval, focused: Bool) -> some View {
+        let fraction = self.fraction(progress)
         VStack(spacing: 12) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -417,22 +294,6 @@ struct TVSeekBar: View {
                 Text("-" + Self.format(max(0, duration - progress)))
                     .font(.system(size: 19, weight: .medium).monospacedDigit())
                     .foregroundStyle(Color.white.opacity(0.72))
-            }
-        }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .focusable()
-        .focused($focused)
-        .onMoveCommand { direction in
-            guard duration > 0 else { return }
-            switch direction {
-            case .left:
-                onSeek(max(0, progress - 10))
-            case .right:
-                onSeek(min(max(0, duration - 1), progress + 10))
-            default:
-                break
             }
         }
     }
