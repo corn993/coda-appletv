@@ -39,84 +39,18 @@ struct TVMiniPlayerBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            // 左侧：封面 + 曲目信息，点按打开正在播放页
-            Button {
-                onOpenPlayer()
-            } label: {
-                HStack(spacing: 14) {
-                    TVArtwork(urlString: displayCover, cornerRadius: 12, symbolSize: 22)
-                        .frame(width: 54, height: 54)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                        }
-                        .shadow(color: .black.opacity(0.28), radius: 6, y: 3)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(track?.name ?? "未在播放")
-                            .font(.system(size: 21, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        Text(subtitle)
-                            .font(.system(size: 15))
-                            .foregroundStyle(Color.white.opacity(0.60))
-                            .lineLimit(1)
-                    }
-
-                    Spacer(minLength: 24)
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        ZStack {
+            // 左侧曲目信息固定宽度贴左，不参与左侧挤压
+            HStack(spacing: 0) {
+                infoButton
+                    .frame(width: 470, alignment: .leading)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(TVMiniInfoButtonStyle())
-            .tvCustomFocus()
 
-            // 右侧：与正在播放页一致的五键控制（纯图标，启用/聚焦时白底黑图标）
-            HStack(spacing: 2) {
-                Button {
-                    player.toggleShuffle()
-                } label: {
-                    Image(systemName: "shuffle")
-                }
-                .buttonStyle(TVMiniTransportButtonStyle(size: 19, width: 52, height: 52, active: player.shuffleEnabled))
-                .tvCustomFocus()
-
-                Button {
-                    player.previous()
-                } label: {
-                    Image(systemName: "backward.fill")
-                }
-                .buttonStyle(TVMiniTransportButtonStyle(size: 23, width: 54, height: 54))
-                .tvCustomFocus()
-
-                Button {
-                    player.togglePlayPause()
-                } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .offset(x: player.isPlaying ? 0 : 2)
-                }
-                .buttonStyle(TVMiniTransportButtonStyle(size: 27, width: 62, height: 58))
-                .tvCustomFocus()
-
-                Button {
-                    player.next()
-                } label: {
-                    Image(systemName: "forward.fill")
-                }
-                .buttonStyle(TVMiniTransportButtonStyle(size: 23, width: 54, height: 54))
-                .tvCustomFocus()
-
-                Button {
-                    player.cycleRepeatMode()
-                } label: {
-                    Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
-                }
-                .buttonStyle(TVMiniTransportButtonStyle(size: 19, width: 52, height: 52, active: player.repeatMode != .off))
-                .tvCustomFocus()
-            }
+            // 控制键水平居中，之间留出更宽的间隔
+            controls
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 16)
+        .padding(.horizontal, 18)
         .frame(height: 86)
         .background {
             Capsule(style: .continuous)
@@ -128,6 +62,83 @@ struct TVMiniPlayerBar: View {
         .overlay(alignment: .bottom) { scrubber }
         .clipShape(Capsule(style: .continuous))
         .task(id: track?.id) { await resolveCover() }
+    }
+
+    /// 左侧：封面 + 曲目信息，点按打开正在播放页
+    private var infoButton: some View {
+        Button {
+            onOpenPlayer()
+        } label: {
+            HStack(spacing: 14) {
+                TVArtwork(urlString: displayCover, cornerRadius: 12, symbolSize: 22)
+                    .frame(width: 54, height: 54)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    }
+                    .shadow(color: .black.opacity(0.28), radius: 6, y: 3)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(track?.name ?? "未在播放")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color.white.opacity(0.60))
+                        .lineLimit(1)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        }
+        .buttonStyle(TVMiniInfoButtonStyle())
+        .tvCustomFocus()
+    }
+
+    /// 中间：与正在播放页一致的五键控制（纯图标，启用/聚焦时白底黑图标）
+    private var controls: some View {
+        HStack(spacing: 18) {
+            Button {
+                player.toggleShuffle()
+            } label: {
+                Image(systemName: "shuffle")
+            }
+            .buttonStyle(TVMiniTransportButtonStyle(size: 19, width: 52, height: 52, active: player.shuffleEnabled))
+            .tvCustomFocus()
+
+            Button {
+                player.previous()
+            } label: {
+                Image(systemName: "backward.fill")
+            }
+            .buttonStyle(TVMiniTransportButtonStyle(size: 23, width: 54, height: 54))
+            .tvCustomFocus()
+
+            Button {
+                player.togglePlayPause()
+            } label: {
+                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    .offset(x: player.isPlaying ? 0 : 2)
+            }
+            .buttonStyle(TVMiniTransportButtonStyle(size: 27, width: 62, height: 58))
+            .tvCustomFocus()
+
+            Button {
+                player.next()
+            } label: {
+                Image(systemName: "forward.fill")
+            }
+            .buttonStyle(TVMiniTransportButtonStyle(size: 23, width: 54, height: 54))
+            .tvCustomFocus()
+
+            Button {
+                player.cycleRepeatMode()
+            } label: {
+                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+            }
+            .buttonStyle(TVMiniTransportButtonStyle(size: 19, width: 52, height: 52, active: player.repeatMode != .off))
+            .tvCustomFocus()
+        }
     }
 
     /// 封面解析与正在播放页一致：网盘缩略图优先，其次多源封面 API

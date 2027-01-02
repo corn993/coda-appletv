@@ -98,6 +98,29 @@ enum TVMediaService {
         return nil
     }
 
+    /// 与原 `lyrics` 相同的优先级，但同时带回翻译歌词（网易云 tlyric、QQ trans）。
+    /// 播放页用它把译文单独显示在原文下一行。
+    static func lyricsWithTranslation(title: String, artist: String,
+                                      config: TVMediaAPIConfig = .current) async -> (hit: MediaHit<String>, translation: String?)? {
+        let t = clean(title)
+        let a = clean(artist)
+        guard !t.isEmpty else { return nil }
+
+        if config.netease, let pair = await neteaseLyricsPair(title: t, artist: a), looksLikeLRC(pair.lyric) {
+            return (MediaHit(value: pair.lyric, provider: "网易云音乐"), pair.translation)
+        }
+        if config.qq, let pair = await qqLyricsPair(title: t, artist: a), looksLikeLRC(pair.lyric) {
+            return (MediaHit(value: pair.lyric, provider: "QQ 音乐"), pair.translation)
+        }
+        if config.lrccx, let text = await lrccxLyrics(title: t, artist: a) {
+            return (MediaHit(value: text, provider: "LrcCx"), nil)
+        }
+        if config.hasCustomLyrics, let text = await customLyrics(template: config.customLyrics, title: t, artist: a) {
+            return (MediaHit(value: text, provider: "自定义歌词 API"), nil)
+        }
+        return nil
+    }
+
     // MARK: AMLL TTML（逐字同步歌词）
 
     /// 从 AMLL TTML DB（amll-ttml-db）按「歌名 + 歌手」智能匹配逐字同步歌词（TTML）。
@@ -338,6 +361,11 @@ enum TVMediaService {
     }
 
     private static func neteaseLyrics(title: String, artist: String) async -> String? {
+        await neteaseLyricsPair(title: title, artist: artist)?.lyric
+    }
+
+    /// 网易云歌词原文 + tlyric 译文（接口已带 tv=-1，译文在 tlyric.lyric）
+    private static func neteaseLyricsPair(title: String, artist: String) async -> (lyric: String, translation: String?)? {
         guard let song = await neteaseSearch(title: title, artist: artist),
               let url = makeURL("https://music.163.com/api/song/lyric",
                                 ["id": song.id, "lv": "1", "kv": "1", "tv": "-1"]),
@@ -345,7 +373,11 @@ enum TVMediaService {
               let obj = json(data) else { return nil }
         if (obj["nolyric"] as? Bool) == true || (obj["uncollected"] as? Bool) == true { return nil }
         guard let lrc = obj["lrc"] as? [String: Any], let lyric = lrc["lyric"] as? String, !lyric.isEmpty else { return nil }
-        return lyric
+        var translation: String?
+        if let tl = obj["tlyric"] as? [String: Any], let text = tl["lyric"] as? String, looksLikeLRC(text) {
+            translation = text
+        }
+        return (lyric, translation)
     }
 
     private static func neteaseCover(title: String, artist: String) async -> URL? {
@@ -376,6 +408,11 @@ enum TVMediaService {
     }
 
     private static func qqLyrics(title: String, artist: String) async -> String? {
+        await qqLyricsPair(title: title, artist: artist)?.lyric
+    }
+
+    /// QQ 音乐歌词原文 + trans 译文（nobase64=1 时两者均为明文 LRC）
+    private static func qqLyricsPair(title: String, artist: String) async -> (lyric: String, translation: String?)? {
         guard let song = await qqSearch(title: title, artist: artist),
               let url = makeURL("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg",
                                 ["songmid": song.id, "format": "json", "nobase64": "1", "g_tk": "5381"]),
@@ -384,7 +421,12 @@ enum TVMediaService {
         if let code = intValue(obj["retcode"]), code != 0 { return nil }
         guard var lyric = obj["lyric"] as? String, !lyric.isEmpty else { return nil }
         lyric = decodeHTMLEntities(lyric)
-        return lyric
+        var translation: String?
+        if let trans = obj["trans"] as? String, !trans.isEmpty {
+            let decoded = decodeHTMLEntities(trans)
+            if looksLikeLRC(decoded) { translation = decoded }
+        }
+        return (lyric, translation)
     }
 
     static func decodeHTMLEntities(_ text: String) -> String {

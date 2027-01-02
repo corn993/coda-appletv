@@ -21,6 +21,8 @@ struct TVNowPlayingView: View {
     @StateObject private var lyrics = TVLyricsModel()
     @State private var seekPreview: TimeInterval?
     @State private var coverURL: String?
+    /// 最近一次收到播放进度的时间：用于在两帧进度之间按帧插值，让逐字填充连续顺滑（引擎约每 80ms 才报一次进度）
+    @State private var clockAnchor = Date()
     @FocusState private var initialFocus: PlayFocus?
 
     private enum PlayFocus: Hashable { case play }
@@ -62,10 +64,23 @@ struct TVNowPlayingView: View {
             await refreshCover()
         }
         .onChange(of: clock.progress) { _ in
+            clockAnchor = Date()
             if let preview = seekPreview, abs(preview - clock.progress) < 1.2 {
                 seekPreview = nil
             }
         }
+    }
+
+    /// 把 80ms 一次的真实进度插值到每一帧：`clock.progress` + 距上次上报的实际经过时间。
+    /// 暂停或拖动进度条时不做外推。
+    private func smoothTime(at date: Date) -> TimeInterval {
+        if let preview = seekPreview { return preview }
+        let base = clock.progress
+        guard player.isPlaying else { return base }
+        let delta = min(0.25, max(0, date.timeIntervalSince(clockAnchor)))
+        let value = base + delta
+        let maxDuration = totalDuration > 0 ? totalDuration : value
+        return min(value, maxDuration)
     }
 
     /// 解析当前曲目封面：网盘缩略图优先，否则走多源封面 API
@@ -276,45 +291,57 @@ struct TVNowPlayingView: View {
         }
     }
 
-    /// 非当前行：按距当前行的远近逐渐变淡（原版歌词样式）
+    /// 非当前行：按距当前行的远近逐渐变淡（原版歌词样式）；有翻译时译文另起一行显示。
     @ViewBuilder
     private func lyricLine(index: Int, line: TVLyricLine, current: Int?) -> some View {
         if let current, line.id == current {
             karaokeLine(index: index, line: line)
         } else {
             let distance = current.map { abs(line.id - $0) } ?? 0
-            Text(line.text)
-                .font(.system(size: 40, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(distance == 1 ? 0.40 : (distance == 2 ? 0.30 : 0.22)))
-                .lineSpacing(8)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            let alpha: Double = distance == 1 ? 0.40 : (distance == 2 ? 0.30 : 0.22)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(line.text)
+                    .font(.system(size: 40, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(alpha))
+                    .lineSpacing(8)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let translation = line.translation, !translation.isEmpty, translation != line.text {
+                    Text(translation)
+                        .font(.system(size: 27, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(alpha * 0.78))
+                        .lineSpacing(6)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     /// 当前行：已唱部分纯白、未唱部分半透明（卡拉 OK 逐字填充）。
-    /// 逐字歌词按音节时间累加进度；逐行歌词按行时间区间推进；若有翻译则在下方显示译文。
+    /// 由 `TimelineView(.animation)` 按帧驱动：在两帧进度之间插值时间，逐字/逐行填充都按 60fps 连续推进；
+    /// 逐字歌词按音节时间累加进度；逐行歌词按行时间区间推进；若有翻译则在下方另起一行显示译文。
     private func karaokeLine(index: Int, line: TVLyricLine) -> some View {
         let nextTime: TimeInterval? = index + 1 < lyrics.lines.count ? lyrics.lines[index + 1].time : nil
-        let fraction = lyrics.revealFraction(for: line, at: displayProgress, nextTime: nextTime)
         return VStack(alignment: .leading, spacing: 10) {
-            ZStack(alignment: .leading) {
-                Text(line.text)
-                    .foregroundStyle(Color.white.opacity(0.42))
-                Text(line.text)
-                    .foregroundStyle(Color.white)
-                    .mask(alignment: .leading) {
-                        GeometryReader { geo in
-                            Rectangle()
-                                .frame(width: geo.size.width * fraction, height: geo.size.height)
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !player.isPlaying)) { context in
+                let fraction = lyrics.revealFraction(for: line, at: smoothTime(at: context.date), nextTime: nextTime)
+                ZStack(alignment: .leading) {
+                    Text(line.text)
+                        .foregroundStyle(Color.white.opacity(0.42))
+                    Text(line.text)
+                        .foregroundStyle(Color.white)
+                        .mask(alignment: .leading) {
+                            GeometryReader { geo in
+                                Rectangle()
+                                    .frame(width: geo.size.width * fraction, height: geo.size.height, alignment: .leading)
+                            }
                         }
-                    }
+                }
             }
             .font(.system(size: 52, weight: .bold))
             .lineSpacing(8)
             .fixedSize(horizontal: false, vertical: true)
             .shadow(color: .black.opacity(0.35), radius: 14, y: 4)
-            .animation(.linear(duration: 0.16), value: fraction)
 
             if let translation = line.translation, !translation.isEmpty, translation != line.text {
                 Text(translation)

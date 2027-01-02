@@ -219,6 +219,22 @@ struct TVHomeView: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .task(id: player.currentTrack?.id) { await refreshCurrentCover() }
+        .onAppear { restoreFocusOnAppear() }
+    }
+
+    /// 从正在播放 / 封面流 / 设置返回主页时，把焦点落回当前播放行（否则焦点会悬空在顶栏，
+    /// 表现为遥控器只能在顶部菜单里上下移动，进不了左侧歌曲列表）。
+    private func restoreFocusOnAppear() {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard !songs.isEmpty else { return }
+            if let currentID = player.currentTrack?.id,
+               songs.contains(where: { $0.trackID == currentID }) {
+                focusedSongID = currentID
+            } else if focusedSongID == nil {
+                focusedSongID = songs.first?.trackID
+            }
+        }
     }
 
     /// 背景氛围光跟随当前曲目的封面（网盘缩略图或在线解析结果）
@@ -286,6 +302,7 @@ struct TVHomeView: View {
         .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 42)
         .padding(.bottom, 18)
+        .focusSection()
     }
 
     private var statusLine: String {
@@ -394,6 +411,7 @@ struct TVHomeView: View {
                 .padding(.vertical, 16)
             }
             .padding(.horizontal, -10)
+            .focusSection()
         }
     }
 
@@ -418,6 +436,7 @@ struct TVHomeView: View {
                 .padding(.vertical, 18)
             }
             .padding(.horizontal, -10)
+            .focusSection()
         }
     }
 
@@ -479,6 +498,9 @@ struct TVHomeView: View {
                 }
             }
         }
+        // 整个「全部歌曲」区（操作按钮 + 歌曲行）作为一个焦点分区：
+        // 上下跨区移动时焦点引擎按分区跳转，不会卡在顶部按钮行上。
+        .focusSection()
     }
 
     private func songRow(_ song: BaiduSong, index: Int) -> some View {
