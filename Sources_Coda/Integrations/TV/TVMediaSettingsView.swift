@@ -8,6 +8,7 @@ struct TVMediaSettingsView: View {
     @State private var config: TVMediaAPIConfig = .current
     @State private var status: String = ""
     @State private var testing = false
+    @FocusState private var focusBack: Bool
 
     var body: some View {
         ZStack {
@@ -22,7 +23,9 @@ struct TVMediaSettingsView: View {
                         .foregroundStyle(TVStyle.secondaryText)
                     Spacer()
                 }
+                .padding(.horizontal, TVStyle.pagePadding)
 
+                // 横向留白放进 ScrollView 内部：ScrollView 撑满整行，聚焦放大时左侧按钮不会被滚动容器裁掉
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         lyricsCard
@@ -37,11 +40,20 @@ struct TVMediaSettingsView: View {
                             }
                         }
                     }
+                    .padding(.horizontal, TVStyle.pagePadding)
+                    .padding(.top, 2)
                     .padding(.bottom, 60)
                 }
             }
-            .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 50)
+        }
+        .onAppear {
+            // 仅用于模拟器截图：CODA_TV_FOCUS=back 时聚焦左侧「返回设置」按钮，验证聚焦放大不被裁切
+            guard ProcessInfo.processInfo.environment["CODA_TV_FOCUS"] == "back" else { return }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                focusBack = true
+            }
         }
         .onChange(of: config) { newValue in
             newValue.save()
@@ -118,6 +130,7 @@ struct TVMediaSettingsView: View {
             }
             .buttonStyle(TVPillButtonStyle())
             .tvCustomFocus()
+            .focused($focusBack)
 
             Spacer()
         }

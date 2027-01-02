@@ -56,10 +56,10 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           mkdir -p preview
           shoot() {
-            name="$1"; screen="$2"; demo="$3"; wait="$4"; autoplay="${5:-}"; fixture="${6:-}"
+            name="$1"; screen="$2"; demo="$3"; wait="$4"; autoplay="${5:-}"; fixture="${6:-}"; focus="${7:-}"; baidupreview="${8:-}"
             xcrun simctl terminate "$UDID" com.cloudmusictv.app >/dev/null 2>&1 || true
             sleep 1
-            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" SIMCTL_CHILD_CODA_TV_MEDIA_TEST="$demo" SIMCTL_CHILD_CODA_TV_AUTOPLAY="$autoplay" SIMCTL_CHILD_CODA_TV_LYRIC_FIXTURE="$fixture" \
+            SIMCTL_CHILD_CODA_TV_SCREEN="$screen" SIMCTL_CHILD_CODA_TV_DEMO="$demo" SIMCTL_CHILD_CODA_TV_MEDIA_TEST="$demo" SIMCTL_CHILD_CODA_TV_AUTOPLAY="$autoplay" SIMCTL_CHILD_CODA_TV_LYRIC_FIXTURE="$fixture" SIMCTL_CHILD_CODA_TV_FOCUS="$focus" SIMCTL_CHILD_CODA_TV_BAIDU_PREVIEW="$baidupreview" \
               xcrun simctl launch "$UDID" com.cloudmusictv.app || true
             # 终止旧进程后 SpringBoard 回到主屏可能比新进程启动慢，再激活一次确保 App 在前台
             sleep 1.5
@@ -81,6 +81,9 @@ jobs:
           shoot baidu "baidu" "" 8
           shoot nowplaying "nowplaying" "1" 35
           shoot nowplayingbi "nowplaying" "1" 35 "" "1"
+          shoot playbackfocus "playback" "1" 6 "" "" "back"
+          shoot lyricsfocus "lyrics" "1" 15 "" "" "back"
+          shoot baidufolders "baidu" "1" 9 "" "" "remove" "1"
           set -x
           echo "=== CRASH REPORTS ==="
           find "$HOME/Library/Logs/DiagnosticReports" -type f -name "*.ips" -newermt "-12 minutes" 2>/dev/null | head -20 | while read f; do cp "$f" preview/; done

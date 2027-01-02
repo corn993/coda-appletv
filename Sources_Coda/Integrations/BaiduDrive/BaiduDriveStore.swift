@@ -84,8 +84,18 @@ final class BaiduDriveStore: ObservableObject {
         if songs.isEmpty, ProcessInfo.processInfo.environment["CODA_TV_DEMO"] == "1" {
             songs = TVDemo.songs
         }
+        if ProcessInfo.processInfo.environment["CODA_TV_BAIDU_PREVIEW"] == "1" {
+            // 仅用于模拟器截图 / CI：伪造已授权 + 已绑定目录状态，不写 Keychain、不发起网络扫描
+            token = BaiduToken(accessToken: "preview", refreshToken: "preview",
+                               expiresAt: Date().addingTimeInterval(3600))
+            folders = [
+                BaiduMusicFolder(id: "preview-folder-1", path: "/音乐/华语流行", name: "华语流行"),
+                BaiduMusicFolder(id: "preview-folder-2", path: "/音乐/无损收藏", name: "无损收藏")
+            ]
+        }
         #endif
-        if token != nil && !folders.isEmpty {
+        if token != nil && !folders.isEmpty,
+           ProcessInfo.processInfo.environment["CODA_TV_BAIDU_PREVIEW"] != "1" {
             Task { await rescan() }
         }
     }

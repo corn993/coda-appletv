@@ -149,7 +149,7 @@ struct TVSettingsView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Coda TV · 0.9.13")
+                Text("Coda TV · 0.9.14")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(TVStyle.secondaryText)
             }
@@ -210,13 +210,14 @@ struct TVSettingsView: View {
                     } label: {
                         settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
                                     title: "关于 Coda TV",
-                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.13",
+                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.14",
                                     showsChevron: true)
                     }
                     .buttonStyle(TVRowButtonStyle())
                     .tvCustomFocus()
                 }
                 .padding(.horizontal, TVStyle.pagePadding)
+                .padding(.top, 2)
                 .padding(.bottom, 80)
             }
         }
@@ -271,6 +272,9 @@ struct TVBaiduView: View {
     @State private var browseItems: [BaiduCloudItem] = []
     @State private var browseLoading = false
     @State private var browseError: String?
+    /// 等待确认移除的已绑定目录（整行是一个可聚焦的 Button，按下后弹出确认框，避免行内小按钮在 tvOS 上选不中）
+    @State private var pendingRemoval: BaiduMusicFolder?
+    @FocusState private var focusedFolder: String?
 
     var body: some View {
         ZStack {
@@ -287,6 +291,31 @@ struct TVBaiduView: View {
             }
         }
         .onDisappear { auth.stop() }
+        .onAppear { applyPreviewFocusIfNeeded() }
+        .alert("移除已绑定的目录？", isPresented: removalAlertPresented, presenting: pendingRemoval) { folder in
+            Button("取消", role: .cancel) { pendingRemoval = nil }
+            Button("移除", role: .destructive) {
+                store.removeFolder(folder)
+                pendingRemoval = nil
+            }
+        } message: { folder in
+            Text("将不再读取「\(folder.name)」（\(folder.path)）下的歌曲，不会删除网盘里的文件。")
+        }
+    }
+
+    private var removalAlertPresented: Binding<Bool> {
+        Binding(get: { pendingRemoval != nil },
+                set: { if !$0 { pendingRemoval = nil } })
+    }
+
+    /// 仅用于模拟器截图：CODA_TV_FOCUS=remove 时把焦点落到第一个已绑定目录行，验证聚焦样式。
+    private func applyPreviewFocusIfNeeded() {
+        guard ProcessInfo.processInfo.environment["CODA_TV_FOCUS"] == "remove",
+              let first = store.folders.first else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            focusedFolder = first.id
+        }
     }
 
     // MARK: 顶部标题
@@ -308,14 +337,15 @@ struct TVBaiduView: View {
     @ViewBuilder
     private var mainContent: some View {
         VStack(alignment: .leading, spacing: 26) {
-            header("百度网盘", hint: store.isSignedIn ? "按返回键回到设置" : "按返回键回到设置")
+            header("百度网盘", hint: "按返回键回到设置")
+                .padding(.horizontal, TVStyle.pagePadding)
             if store.isSignedIn {
                 signedInContent
             } else {
                 signInContent
+                    .padding(.horizontal, TVStyle.pagePadding)
             }
         }
-        .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 50)
     }
 
@@ -420,33 +450,10 @@ struct TVBaiduView: View {
                             .font(.system(size: 21))
                             .foregroundStyle(TVStyle.secondaryText)
                     } else {
-                        ForEach(store.folders) { folder in
-                            HStack(spacing: 16) {
-                                Image(systemName: "folder.fill")
-                                    .font(.system(size: 24))
-                                    .foregroundStyle(TVStyle.accent)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(folder.name)
-                                        .font(.system(size: 23, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                    Text(folder.path)
-                                        .font(.system(size: 17))
-                                        .foregroundStyle(TVStyle.secondaryText)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                                Button("移除") {
-                                    store.removeFolder(folder)
-                                }
-                                .buttonStyle(TVPillButtonStyle())
-                                .tvCustomFocus()
+                        VStack(spacing: 8) {
+                            ForEach(store.folders) { folder in
+                                folderRow(folder)
                             }
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .background(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(Color.white.opacity(0.06))
-                            )
                         }
                     }
 
@@ -540,7 +547,55 @@ struct TVBaiduView: View {
                 }
                 .padding(.bottom, 40)
             }
+            // 横向留白放进 ScrollView 内部：ScrollView 本身撑满整行，聚焦放大时左右不会被滚动容器裁掉
+            .padding(.horizontal, TVStyle.pagePadding)
+            .padding(.top, 2)
         }
+    }
+
+    /// 已绑定目录行：整行是一个可聚焦的 Button（与设置页其他可聚焦行同一套样式），
+    /// 选中后弹确认框移除，避免行内小号「移除」按钮在 tvOS 焦点引擎里选不中的问题。
+    private func folderRow(_ folder: BaiduMusicFolder) -> some View {
+        Button {
+            pendingRemoval = folder
+        } label: {
+            HStack(spacing: 16) {
+                Image(systemName: "folder.fill")
+                    .font(.system(size: 24))
+                    .foregroundStyle(TVStyle.accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(folder.name)
+                        .font(.system(size: 23, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(folder.path)
+                        .font(.system(size: 17))
+                        .foregroundStyle(TVStyle.secondaryText)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 16)
+                HStack(spacing: 7) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 18, weight: .semibold))
+                    Text("移除")
+                        .font(.system(size: 20, weight: .semibold))
+                }
+                .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.45))
+                .padding(.horizontal, 20)
+                .padding(.vertical, 9)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.red.opacity(0.22))
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(Color.red.opacity(0.50), lineWidth: 1.5)
+                }
+            }
+        }
+        .buttonStyle(TVRowButtonStyle())
+        .tvCustomFocus()
+        .focused($focusedFolder, equals: folder.id)
     }
 
     // MARK: 目录浏览器
@@ -549,9 +604,11 @@ struct TVBaiduView: View {
     private var folderBrowser: some View {
         VStack(alignment: .leading, spacing: 20) {
             header("选择音乐目录", hint: "按返回键取消并回到百度网盘")
+                .padding(.horizontal, TVStyle.pagePadding)
             Text("当前目录：\(browsePath)")
                 .font(.system(size: 22))
                 .foregroundStyle(TVStyle.secondaryText)
+                .padding(.horizontal, TVStyle.pagePadding)
 
             HStack(spacing: 16) {
                 Button {
@@ -592,11 +649,13 @@ struct TVBaiduView: View {
                     ProgressView().tint(.white)
                 }
             }
+            .padding(.horizontal, TVStyle.pagePadding)
 
             if let browseError {
                 Text(browseError)
                     .font(.system(size: 20))
                     .foregroundStyle(.orange)
+                    .padding(.horizontal, TVStyle.pagePadding)
             }
 
             ScrollView(.vertical, showsIndicators: false) {
@@ -631,13 +690,14 @@ struct TVBaiduView: View {
                         .tvCustomFocus()
                     }
                 }
+                .padding(.horizontal, TVStyle.pagePadding)
+                .padding(.top, 2)
                 .padding(.bottom, 60)
             }
             .task(id: browsePath) {
                 await loadBrowse()
             }
         }
-        .padding(.horizontal, TVStyle.pagePadding)
         .padding(.top, 50)
     }
 
@@ -679,12 +739,14 @@ struct TVSettingsDetailView: View {
                         .foregroundStyle(TVStyle.secondaryText)
                     Spacer()
                 }
+                .padding(.horizontal, TVStyle.pagePadding)
                 switch route {
                 case .source: sourceContent
-                default: aboutContent
+                default:
+                    aboutContent
+                        .padding(.horizontal, TVStyle.pagePadding)
                 }
             }
-            .padding(.horizontal, TVStyle.pagePadding)
             .padding(.top, 50)
         }
     }
@@ -758,6 +820,8 @@ struct TVSettingsDetailView: View {
                     .padding(.top, 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, TVStyle.pagePadding)
+            .padding(.top, 2)
             .padding(.bottom, 60)
         }
     }
@@ -766,7 +830,7 @@ struct TVSettingsDetailView: View {
 
     private var aboutContent: some View {
         VStack(alignment: .leading, spacing: 22) {
-            infoCard(title: "Coda TV 0.9.13", lines: [
+            infoCard(title: "Coda TV 0.9.14", lines: [
                 "基于原版 Coda 源码移植的 tvOS 版本，包名 com.cloudmusictv.app。",
                 "保留原版播放引擎、播放队列、进度与歌词链路，界面针对 Apple TV 遥控器重新排布。",
                 "歌词支持逐行与逐字同步（AMLL TTML / YRC / LRC），自动过滤作词、作曲与版权声明；封面自动匹配多源；",
