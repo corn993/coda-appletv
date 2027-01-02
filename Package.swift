@@ -10,12 +10,15 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.9.5"),
+        .package(path: "Vendor/MelismaKit"),
     ],
     targets: [
         .target(
             name: "CodaCore",
             dependencies: [
                 .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS])),
+                .product(name: "MelismaKit", package: "MelismaKit"),
+                .product(name: "MelismaFormats", package: "MelismaKit"),
             ],
             path: "Sources_Coda",
             exclude: ["Resources"],

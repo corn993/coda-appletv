@@ -149,7 +149,7 @@ struct TVSettingsView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Coda TV · 0.9.14")
+                Text("Coda TV · 0.9.15")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(TVStyle.secondaryText)
             }
@@ -210,7 +210,7 @@ struct TVSettingsView: View {
                     } label: {
                         settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
                                     title: "关于 Coda TV",
-                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.14",
+                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.15",
                                     showsChevron: true)
                     }
                     .buttonStyle(TVRowButtonStyle())
@@ -830,12 +830,14 @@ struct TVSettingsDetailView: View {
 
     private var aboutContent: some View {
         VStack(alignment: .leading, spacing: 22) {
-            infoCard(title: "Coda TV 0.9.14", lines: [
+            infoCard(title: "Coda TV 0.9.15", lines: [
                 "基于原版 Coda 源码移植的 tvOS 版本，包名 com.cloudmusictv.app。",
                 "保留原版播放引擎、播放队列、进度与歌词链路，界面针对 Apple TV 遥控器重新排布。",
-                "歌词支持逐行与逐字同步（AMLL TTML / YRC / LRC），自动过滤作词、作曲与版权声明；封面自动匹配多源；",
+                "歌词渲染由内置 MelismaKit（Core Text + Metal 原生管线）驱动：逐字扫亮、长音强调上浮与辉光、对唱分列、译文/音译副行、日文 Ruby 注音、间奏三点呼吸、非焦点行景深模糊；",
+                "歌词格式支持 TTML（AMLL）、YRC、QRC、LRC 等，自动过滤作词、作曲与版权声明并合并译文轨；封面自动匹配多源；",
                 "正在播放页从封面提取主题色生成流动背景；支持封面流式浏览专辑，以及 AutoMix 智能混音与固定交叉淡化。",
                 "音乐来源：百度网盘开放平台（设备码扫码授权，只读取你绑定的目录，不扫描整个网盘）。",
+                "歌词组件 MelismaKit 以 AGPL-3.0-only 许可分发，许可证与修改说明见安装包内 ThirdPartyNotices 与随附源码。",
                 "不包含任何插件账号登录，不依赖网页 Cookie。"
             ])
             Button("返回设置") {

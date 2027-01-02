@@ -1,0 +1,102 @@
+MelismaKit
+Copyright (C) 2026 the MelismaKit contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 of the License only. The complete license text
+is in LICENSE.
+
+SPDX-License-Identifier: AGPL-3.0-only
+
+================================================================================
+Third-party notices
+================================================================================
+
+--------------------------------------------------------------------------------
+AMLL (Apple Music-like Lyrics)
+--------------------------------------------------------------------------------
+
+MelismaKit references AMLL (Apple Music-like Lyrics).
+
+    Project:  Apple Music-like Lyrics
+    URL:      https://github.com/amll-dev/applemusic-like-lyrics
+    License:  AGPL-3.0-only
+    Copyright (C) AMLL contributors
+
+Upstream modules referenced:
+
+    packages/core (lyric player timing, layout, motion, word segmentation)
+    packages/ttml (TTML format conventions and parser rules)
+    packages/lyric (formats/lrca2.ts, yrc.ts, qrc.ts, lys.ts, lyl.ts, lqe.ts —
+                    LRC-A2, YRC, QRC, LYS, LYL, and LQE parser rules in MelismaFormats)
+
+Modifications: translated and rewritten from TypeScript to native Swift for
+Apple platforms (macOS, iOS, and iPadOS) using Metal, Core Text,
+Core Animation, AppKit, UIKit, SwiftUI, and Foundation, with a custom Metal
+rendering pipeline, fluid backdrop, stage compositor, playback controls, and
+multi-format lyric pipeline.
+
+Because AMLL is licensed under AGPL-3.0-only and MelismaKit is licensed under
+AGPL-3.0-only, the combined work is distributed under AGPL-3.0-only. Anyone
+distributing a modified version must preserve this notice and state their
+changes as required by section 5 of the license.
+
+--------------------------------------------------------------------------------
+Pushkine spring solver
+--------------------------------------------------------------------------------
+
+MotionTests includes a closed-form test oracle written against the published
+behavior of the Pushkine spring solver.
+
+    Author:   github.com/pushkine
+    License:  MIT
+
+--------------------------------------------------------------------------------
+Platform frameworks
+--------------------------------------------------------------------------------
+
+AppKit, UIKit, Core Text, Core Animation, Core Image, Accelerate, Foundation,
+NaturalLanguage, and SwiftUI are platform frameworks supplied by Apple and
+linked at build time.
+
+--------------------------------------------------------------------------------
+Fixtures and demo assets
+--------------------------------------------------------------------------------
+
+The TTML files under Fixtures/, Sources/MelismaKitDemo/Resources/, and
+Tests/MelismaKitTests/Fixtures/ are synthetic placeholder lyrics or Copyright-licensed lyrics. © Aurora Aksnes. Any third-party assets added in the future must record their source and license in this file.
+
+WHATWG HTML named character references
+--------------------------------------
+The compact name/code-point data in HTMLNamedReferenceTable.swift is generated
+from https://html.spec.whatwg.org/entities.json. The decoder is local code.
+Upstream notice: https://github.com/whatwg/html/blob/main/LICENSE
+
+Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
+
+BSD 3-Clause License
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
