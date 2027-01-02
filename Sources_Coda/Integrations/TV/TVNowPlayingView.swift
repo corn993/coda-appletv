@@ -1,98 +1,6 @@
 #if os(tvOS)
 import SwiftUI
 
-struct TVLyricLine: Identifiable, Equatable {
-    let id: Int
-    let time: TimeInterval
-    let text: String
-}
-
-/// 歌词加载：优先网盘同目录的同名 .lrc，其次公开歌词接口，按 [mm:ss.xx] 解析。
-@MainActor
-final class TVLyricsModel: ObservableObject {
-    enum State: Equatable { case idle, loading, loaded, empty }
-    @Published private(set) var lines: [TVLyricLine] = []
-    @Published private(set) var state: State = .idle
-    private var loadedTrackID: Int?
-    private var loadToken = UUID()
-
-    func load(for track: Track?, store: BaiduDriveStore) async {
-        guard let track else {
-            lines = []
-            state = .empty
-            loadedTrackID = nil
-            return
-        }
-        if loadedTrackID == track.id, state == .loaded || state == .empty { return }
-        loadedTrackID = track.id
-        let token = UUID()
-        loadToken = token
-        lines = []
-        state = .loading
-
-        var text: String?
-        if let song = store.song(forTrackID: track.id) {
-            text = await store.lrcText(for: song)
-        }
-        if let local = text, !Self.parse(local).isEmpty {
-            guard loadToken == token else { return }
-            let parsed = Self.parse(local)
-            lines = parsed
-            state = parsed.isEmpty ? .empty : .loaded
-            return
-        }
-        let hit = await TVMediaService.lyrics(title: track.name, artist: track.artistNames)
-        guard loadToken == token else { return }
-        let parsed = Self.parse(hit?.value ?? "")
-        lines = parsed
-        state = parsed.isEmpty ? .empty : .loaded
-    }
-
-    func currentIndex(at time: TimeInterval) -> Int? {
-        guard !lines.isEmpty else { return nil }
-        var result = 0
-        for (index, line) in lines.enumerated() {
-            if line.time <= time + 0.15 { result = index } else { break }
-        }
-        return result
-    }
-
-    /// 解析 LRC，兼容一行多个时间标签与 1~3 位小数秒
-    static func parse(_ text: String) -> [TVLyricLine] {
-        var result: [TVLyricLine] = []
-        let pattern = #"\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
-        for rawLine in text.components(separatedBy: .newlines) {
-            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !line.isEmpty else { continue }
-            let ns = line as NSString
-            let matches = regex.matches(in: line, range: NSRange(location: 0, length: ns.length))
-            guard !matches.isEmpty else { continue }
-            let content = ns.substring(from: matches[matches.count - 1].range.upperBound)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !content.isEmpty else { continue }
-            for match in matches {
-                let minutes = Double(ns.substring(with: match.range(at: 1))) ?? 0
-                let seconds = Double(ns.substring(with: match.range(at: 2))) ?? 0
-                var fraction = 0.0
-                if match.range(at: 3).location != NSNotFound {
-                    let raw = ns.substring(with: match.range(at: 3))
-                    let value = Double(raw) ?? 0
-                    switch raw.count {
-                    case 1: fraction = value / 10
-                    case 2: fraction = value / 100
-                    default: fraction = value / 1000
-                    }
-                }
-                let time = minutes * 60 + seconds + fraction
-                result.append(TVLyricLine(id: result.count, time: time, text: content))
-            }
-        }
-        result.sort { $0.time < $1.time }
-        return result.enumerated().map { TVLyricLine(id: $0.offset, time: $0.element.time, text: $0.element.text) }
-    }
-}
-
 // MARK: - 正在播放页（对照原版 Coda 播放界面：大封面 + 标题/歌手 + 细进度条 + 纯图标控制键 + 卡拉OK歌词）
 
 struct TVNowPlayingView: View {
@@ -313,6 +221,22 @@ struct TVNowPlayingView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if !lyrics.badge.isEmpty, lyrics.state == .loaded {
+                HStack(spacing: 6) {
+                    Image(systemName: lyrics.isWordSynced ? "waveform.badge.mic" : "text.alignleft")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text(lyrics.badge)
+                        .font(.system(size: 15, weight: .medium))
+                }
+                .foregroundStyle(Color.white.opacity(0.66))
+                .padding(.horizontal, 13)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color.white.opacity(0.10)))
+                .padding(.top, 8)
+                .padding(.trailing, 6)
+            }
+        }
     }
 
     private var lyricsScroll: some View {
@@ -368,32 +292,39 @@ struct TVNowPlayingView: View {
         }
     }
 
-    /// 当前行：已唱部分纯白、未唱部分半透明（卡拉 OK 逐字填充）
+    /// 当前行：已唱部分纯白、未唱部分半透明（卡拉 OK 逐字填充）。
+    /// 逐字歌词按音节时间累加进度；逐行歌词按行时间区间推进；若有翻译则在下方显示译文。
     private func karaokeLine(index: Int, line: TVLyricLine) -> some View {
-        let start = line.time
-        let end: TimeInterval = {
-            if index + 1 < lyrics.lines.count { return max(lyrics.lines[index + 1].time, start + 0.4) }
-            return start + 8
-        }()
-        let fraction = min(1, max(0, (displayProgress - start) / (end - start)))
-        return ZStack(alignment: .leading) {
-            Text(line.text)
-                .foregroundStyle(Color.white.opacity(0.42))
-            Text(line.text)
-                .foregroundStyle(Color.white)
-                .mask(alignment: .leading) {
-                    GeometryReader { geo in
-                        Rectangle()
-                            .frame(width: geo.size.width * fraction, height: geo.size.height)
+        let nextTime: TimeInterval? = index + 1 < lyrics.lines.count ? lyrics.lines[index + 1].time : nil
+        let fraction = lyrics.revealFraction(for: line, at: displayProgress, nextTime: nextTime)
+        return VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .leading) {
+                Text(line.text)
+                    .foregroundStyle(Color.white.opacity(0.42))
+                Text(line.text)
+                    .foregroundStyle(Color.white)
+                    .mask(alignment: .leading) {
+                        GeometryReader { geo in
+                            Rectangle()
+                                .frame(width: geo.size.width * fraction, height: geo.size.height)
+                        }
                     }
-                }
+            }
+            .font(.system(size: 52, weight: .bold))
+            .lineSpacing(8)
+            .fixedSize(horizontal: false, vertical: true)
+            .shadow(color: .black.opacity(0.35), radius: 14, y: 4)
+            .animation(.linear(duration: 0.16), value: fraction)
+
+            if let translation = line.translation, !translation.isEmpty, translation != line.text {
+                Text(translation)
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.74))
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .font(.system(size: 52, weight: .bold))
-        .lineSpacing(8)
-        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .shadow(color: .black.opacity(0.35), radius: 14, y: 4)
-        .animation(.linear(duration: 0.25), value: fraction)
     }
 }
 

@@ -98,6 +98,41 @@ enum TVMediaService {
         return nil
     }
 
+    // MARK: AMLL TTML（逐字同步歌词）
+
+    /// 用网易云 / QQ 音乐搜索到的歌曲 ID 去 AMLL TTML DB（amll-ttml-db）取逐字同步歌词。
+    /// 命中返回 TTML 文本，由 `TVLyricsModel` 用原版 `TTMLLyricParser` 解析（含逐字时间、翻译、罗马音）。
+    static func amllTTML(title: String, artist: String,
+                         config: TVMediaAPIConfig = .current) async -> String? {
+        let t = clean(title)
+        let a = clean(artist)
+        guard !t.isEmpty else { return nil }
+        if config.netease, let song = await neteaseSearch(title: t, artist: a),
+           let ttml = await amllFile(folder: "ncm-lyrics", id: song.id) {
+            return ttml
+        }
+        if config.qq, let song = await qqSearch(title: t, artist: a),
+           let ttml = await amllFile(folder: "qq-lyrics", id: song.id) {
+            return ttml
+        }
+        return nil
+    }
+
+    private static func amllFile(folder: String, id: String) async -> String? {
+        let bases = [
+            "https://amlldb.bikonoo.com/",
+            "https://cdn.jsdelivr.net/gh/amll-dev/amll-ttml-db@main/"
+        ]
+        for base in bases {
+            guard let url = URL(string: base + folder + "/" + id + ".ttml") else { continue }
+            if let (data, _) = await fetch(url, timeout: 10),
+               let text = String(data: data, encoding: .utf8), text.contains("<tt") {
+                return text
+            }
+        }
+        return nil
+    }
+
     // MARK: 封面
 
     /// 按配置顺序依次尝试各封面源，返回第一个有效的图片地址

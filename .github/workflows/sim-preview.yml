@@ -76,6 +76,8 @@ jobs:
           shoot source "source" "1" 4
           shoot lyrics "lyrics" "1" 14
           shoot about "about" "1" 4
+          shoot playback "playback" "1" 5
+          shoot coverflow "coverflow" "1" 9
           shoot baidu "baidu" "" 8
           shoot nowplaying "nowplaying" "1" 7
           set -x

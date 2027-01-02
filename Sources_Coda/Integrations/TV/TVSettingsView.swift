@@ -69,6 +69,7 @@ enum TVSettingsRoute: Equatable {
     case baidu
     case source
     case lyrics
+    case playback
     case about
 }
 
@@ -91,6 +92,8 @@ struct TVSettingsView: View {
                 TVBaiduView(store: store, auth: auth, browsing: $baiduBrowsing, onBack: { route = .root })
             case .lyrics:
                 TVMediaSettingsView(onBack: { route = .root })
+            case .playback:
+                TVPlaybackSettingsView(onBack: { route = .root })
             case .source, .about:
                 TVSettingsDetailView(route: route, store: store,
                                      onBack: { route = .root },
@@ -114,13 +117,23 @@ struct TVSettingsView: View {
                 } else {
                     route = .root
                 }
-            case .lyrics, .source, .about:
+            case .lyrics, .source, .about, .playback:
                 route = .root
             }
         }
         .onAppear {
             if route != initialRoute { route = initialRoute }
         }
+    }
+
+    private var playbackSubtitle: String {
+        let settings = SettingsManager.shared
+        guard settings.automixEnabled else { return "AutoMix 已关闭 · 歌曲直接切换" }
+        let prefs = AutoMixPreferences.shared
+        if prefs.mode == .fixed {
+            return String(format: "AutoMix 已开启 · 固定交叉淡化 %.0f 秒", prefs.fixedDuration)
+        }
+        return "AutoMix 已开启 · 智能混音 \(prefs.transitionBars.rawValue) 小节"
     }
 
     private var baiduSubtitle: String {
@@ -136,7 +149,7 @@ struct TVSettingsView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Coda TV · 0.9.7")
+                Text("Coda TV · 0.9.8")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(TVStyle.secondaryText)
             }
@@ -182,11 +195,22 @@ struct TVSettingsView: View {
                     .tvCustomFocus()
 
                     Button {
+                        route = .playback
+                    } label: {
+                        settingsRow(icon: "waveform.path.ecg", tint: Color(red: 1.0, green: 0.62, blue: 0.25),
+                                    title: "播放与混音",
+                                    subtitle: playbackSubtitle,
+                                    showsChevron: true)
+                    }
+                    .buttonStyle(TVRowButtonStyle())
+                    .tvCustomFocus()
+
+                    Button {
                         route = .about
                     } label: {
                         settingsRow(icon: "info.circle.fill", tint: Color.white.opacity(0.6),
                                     title: "关于 Coda TV",
-                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.7",
+                                    subtitle: "基于原版 Coda 源码移植的 tvOS 版本 · 版本 0.9.8",
                                     showsChevron: true)
                     }
                     .buttonStyle(TVRowButtonStyle())
@@ -742,9 +766,11 @@ struct TVSettingsDetailView: View {
 
     private var aboutContent: some View {
         VStack(alignment: .leading, spacing: 22) {
-            infoCard(title: "Coda TV 0.9.7", lines: [
+            infoCard(title: "Coda TV 0.9.8", lines: [
                 "基于原版 Coda 源码移植的 tvOS 版本，包名 com.cloudmusictv.app。",
                 "保留原版播放引擎、播放队列、进度与歌词链路，界面针对 Apple TV 遥控器重新排布。",
+                "歌词支持逐行与逐字同步（AMLL TTML / YRC / LRC），自动过滤作词、作曲与版权声明；封面自动匹配多源；",
+                "正在播放页从封面提取主题色生成流动背景；支持封面流式浏览专辑，以及 AutoMix 智能混音与固定交叉淡化。",
                 "音乐来源：百度网盘开放平台（设备码扫码授权，只读取你绑定的目录，不扫描整个网盘）。",
                 "不包含任何插件账号登录，不依赖网页 Cookie。"
             ])

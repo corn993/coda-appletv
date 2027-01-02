@@ -4,6 +4,7 @@ import SwiftUI
 enum TVScreen: Equatable {
     case home
     case nowPlaying
+    case coverFlow
     case settings
     case baiduSettings
 }
@@ -30,9 +31,14 @@ public struct TVRootView: View {
                            onOpenBaidu: { screen = .baiduSettings },
                            onOpenPlayer: { screen = .nowPlaying },
                            onPlay: { play($0) },
-                           onPlayMode: { songs, shuffled in play(songs, shuffled: shuffled) })
+                           onPlayMode: { songs, shuffled in play(songs, shuffled: shuffled) },
+                           onOpenCoverFlow: { screen = .coverFlow })
             case .nowPlaying:
                 TVNowPlayingView(player: player, store: store, onClose: { screen = .home })
+            case .coverFlow:
+                TVCoverFlowView(store: store, player: player,
+                                onClose: { screen = .home },
+                                onPlayAlbum: { album in play(album.songs, shuffled: false) })
             case .settings:
                 TVSettingsView(store: store, initialRoute: settingsInitialRoute, onClose: { screen = .home })
             case .baiduSettings:
@@ -92,6 +98,11 @@ public struct TVRootView: View {
                 settingsInitialRoute = .about
                 screen = .settings
             case "baidu", "baidusettings": screen = .baiduSettings
+            case "playback":
+                settingsInitialRoute = .playback
+                screen = .settings
+            case "coverflow":
+                screen = .coverFlow
             case "nowplaying":
                 if let first = store.songs.first {
                     play(first)
@@ -186,6 +197,7 @@ struct TVHomeView: View {
     let onOpenPlayer: () -> Void
     let onPlay: (BaiduSong) -> Void
     let onPlayMode: (_ songs: [BaiduSong], _ shuffled: Bool) -> Void
+    let onOpenCoverFlow: () -> Void
 
     @FocusState private var focusedSongID: Int?
     @State private var currentCoverURL: String?
@@ -245,6 +257,14 @@ struct TVHomeView: View {
             }
 
             Spacer()
+
+            Button {
+                onOpenCoverFlow()
+            } label: {
+                Label("封面流", systemImage: "square.stack.3d.up.fill")
+            }
+            .buttonStyle(TVPillButtonStyle())
+            .tvCustomFocus()
 
             Button {
                 onOpenBaidu()

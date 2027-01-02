@@ -1,5 +1,6 @@
 #if os(tvOS)
 import SwiftUI
+import UIKit
 
 /// tvOS 端统一的视觉常量：沿用原版 Coda 的深色底 + 强调红，配合 tvOS 的玻璃/焦点高亮。
 enum TVStyle {
@@ -82,10 +83,42 @@ struct TVArtwork: View {
     }
 }
 
-/// 正在播放页的全屏流体背景（对照原版 Coda NowPlayingFluidBackground）：
-/// 封面大幅模糊 + 提饱和，叠加自上而下的暗色渐变，保证白字可读。
+/// 从封面图片提取主题色（主色/辅色）的加载器：内存缓存 + 并发去重，底层复用原版 `ArtworkPalette`
+/// （小位图 + 饱和度加权平均取色）。
+@MainActor
+final class TVPaletteLoader {
+    static let shared = TVPaletteLoader()
+    private var cache: [String: ArtworkColors] = [:]
+    private var inflight: [String: Task<ArtworkColors?, Never>] = [:]
+
+    func colors(for urlString: String?) async -> ArtworkColors? {
+        guard let urlString, !urlString.isEmpty, let url = URL(string: urlString) else { return nil }
+        if let cached = cache[urlString] { return cached }
+        if let running = inflight[urlString] { return await running.value }
+        let task = Task<ArtworkColors?, Never> {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            guard let (data, _) = try? await URLSession.shared.data(for: request),
+                  let image = UIImage(data: data) else { return nil }
+            let extracted = ArtworkPalette.extract(from: image, cacheKey: urlString)
+            return extracted
+        }
+        inflight[urlString] = task
+        let result = await task.value
+        inflight[urlString] = nil
+        if let result { cache[urlString] = result }
+        return result
+    }
+}
+
+/// 正在播放页的全屏沉浸式背景（对照原版 Coda NowPlayingFluidBackground）：
+/// 从封面提取主题色（`ArtworkPalette`），用多团随时间缓慢漂移的径向色斑生成流动背景，
+/// 再叠一层封面模糊与暗角，保证白字可读。
 struct TVFluidBackdrop: View {
     let artworkURL: String?
+
+    @State private var colors: ArtworkColors = .fallback
+    @State private var hasColors = false
 
     var body: some View {
         TVStyle.background
@@ -97,9 +130,10 @@ struct TVFluidBackdrop: View {
                                 .scaledToFill()
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .blur(radius: 72)
-                                .saturation(1.55)
-                                .brightness(-0.04)
+                                .saturation(1.4)
+                                .brightness(-0.10)
                                 .scaleEffect(1.6)
+                                .opacity(0.50)
                         } else {
                             Color.clear
                         }
@@ -107,18 +141,55 @@ struct TVFluidBackdrop: View {
                 }
             }
             .overlay {
+                if hasColors {
+                    TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { timeline in
+                        let t = timeline.date.timeIntervalSinceReferenceDate
+                        GeometryReader { geo in
+                            let w = max(geo.size.width, 1)
+                            let h = max(geo.size.height, 1)
+                            ZStack {
+                                blob(colors.primary.opacity(0.80), radius: w * 0.58,
+                                     x: w * (0.30 + 0.14 * sin(t * 0.23)), y: h * (0.34 + 0.12 * cos(t * 0.19)))
+                                blob(colors.secondary.opacity(0.85), radius: w * 0.66,
+                                     x: w * (0.72 + 0.12 * cos(t * 0.17)), y: h * (0.68 + 0.14 * sin(t * 0.21)))
+                                blob(colors.primary.opacity(0.50), radius: w * 0.44,
+                                     x: w * (0.55 + 0.20 * sin(t * 0.13 + 1.3)), y: h * (0.46 + 0.18 * cos(t * 0.27 + 0.6)))
+                            }
+                            .blur(radius: 80)
+                        }
+                    }
+                    .opacity(0.90)
+                }
+            }
+            .overlay {
                 LinearGradient(
                     stops: [
                         .init(color: Color.black.opacity(0.36), location: 0.0),
-                        .init(color: Color.black.opacity(0.18), location: 0.40),
-                        .init(color: Color.black.opacity(0.46), location: 0.78),
-                        .init(color: Color.black.opacity(0.74), location: 1.0)
+                        .init(color: Color.black.opacity(0.16), location: 0.40),
+                        .init(color: Color.black.opacity(0.44), location: 0.78),
+                        .init(color: Color.black.opacity(0.72), location: 1.0)
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
             }
             .clipped()
             .ignoresSafeArea()
+            .task(id: artworkURL) {
+                let loaded = await TVPaletteLoader.shared.colors(for: artworkURL)
+                if let loaded {
+                    colors = loaded
+                    hasColors = true
+                } else {
+                    hasColors = false
+                }
+            }
+    }
+
+    private func blob(_ color: Color, radius: CGFloat, x: CGFloat, y: CGFloat) -> some View {
+        Circle()
+            .fill(RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: radius))
+            .frame(width: radius * 2, height: radius * 2)
+            .position(x: x, y: y)
     }
 }
 
