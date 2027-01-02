@@ -53,8 +53,9 @@ final class TVLyricsModel: ObservableObject {
         // 1) 网盘同目录同名 .lrc（用户自己的歌词优先）
         if let song = store.song(forTrackID: track.id), let raw = await store.lrcText(for: song) {
             let parsed = Self.parse(text: raw)
-            if !parsed.lines.isEmpty, loadToken == token {
-                lines = parsed.lines
+            let kept = Self.removingTitleHeaders(parsed.lines, track: track)
+            if !kept.isEmpty, loadToken == token {
+                lines = kept
                 state = .loaded
                 badge = "网盘歌词 · \(parsed.wordSynced ? "逐字同步" : "逐行同步")"
                 return
@@ -65,8 +66,9 @@ final class TVLyricsModel: ObservableObject {
         if let ttml = await TVMediaService.amllTTML(title: track.name, artist: track.artistNames),
            loadToken == token {
             let parsed = Self.parse(text: ttml)
-            if !parsed.lines.isEmpty {
-                lines = parsed.lines
+            let kept = Self.removingTitleHeaders(parsed.lines, track: track)
+            if !kept.isEmpty {
+                lines = kept
                 state = .loaded
                 badge = "AMLL TTML · \(parsed.wordSynced ? "逐字同步" : "逐行同步")"
                 return
@@ -78,8 +80,9 @@ final class TVLyricsModel: ObservableObject {
         guard loadToken == token else { return }
         if let hit {
             let parsed = Self.parse(text: hit.value)
-            if !parsed.lines.isEmpty {
-                lines = parsed.lines
+            let kept = Self.removingTitleHeaders(parsed.lines, track: track)
+            if !kept.isEmpty {
+                lines = kept
                 state = .loaded
                 badge = "\(hit.provider) · \(parsed.wordSynced ? "逐字同步" : "逐行同步")"
                 return
@@ -157,6 +160,16 @@ final class TVLyricsModel: ObservableObject {
         // 编辑过的 LRC 若被误删光了，退回不过滤的版本
         let fallback = convert(TimedLyricParser.parseLRC(trimmed))
         return (fallback, fallback.contains { !$0.words.isEmpty })
+    }
+
+    /// 去掉 QQ / 酷狗歌词开头的「歌名 - 歌手」标题行（不是演唱内容）
+    private static func removingTitleHeaders(_ lines: [TVLyricLine], track: Track) -> [TVLyricLine] {
+        let kept = lines.filter { !LyricsParser.isTitleHeader($0.text, track: track) }
+        guard kept.count != lines.count else { return lines }
+        return kept.enumerated().map { index, line in
+            TVLyricLine(id: index, time: line.time, endTime: line.endTime,
+                        text: line.text, words: line.words, translation: line.translation)
+        }
     }
 
     private static func convert(_ timed: [TimedLyricLine]) -> [TVLyricLine] {

@@ -100,35 +100,66 @@ enum TVMediaService {
 
     // MARK: AMLL TTML（逐字同步歌词）
 
-    /// 用网易云 / QQ 音乐搜索到的歌曲 ID 去 AMLL TTML DB（amll-ttml-db）取逐字同步歌词。
-    /// 命中返回 TTML 文本，由 `TVLyricsModel` 用原版 `TTMLLyricParser` 解析（含逐字时间、翻译、罗马音）。
+    /// 从 AMLL TTML DB（amll-ttml-db）按「歌名 + 歌手」智能匹配逐字同步歌词（TTML）。
+    /// 先查本地缓存的索引（元数据 JSONL，含网易云 / QQ / Apple Music / Spotify ID），
+    /// 命中后优先取平台目录下经审校的 TTML，其次取原始提交文件；索引不可用时退回按搜索到的歌曲 ID 直接取。
     static func amllTTML(title: String, artist: String,
                          config: TVMediaAPIConfig = .current) async -> String? {
         let t = clean(title)
         let a = clean(artist)
         guard !t.isEmpty else { return nil }
+        let nTitle = normalize(t)
+        let nArtist = normalize(a)
+
+        if let entries = await AMLLLyricsIndex.shared.entries() {
+            let candidates = entries.filter { entry in
+                let nameOK = entry.musicNames.contains { name in
+                    let n = normalize(name)
+                    return !n.isEmpty && !nTitle.isEmpty && (n == nTitle || n.contains(nTitle) || nTitle.contains(n))
+                }
+                guard nameOK else { return false }
+                guard !nArtist.isEmpty else { return true }
+                if entry.artists.isEmpty { return true }
+                return entry.artists.contains { name in
+                    let n = normalize(name)
+                    return !n.isEmpty && (n == nArtist || n.contains(nArtist) || nArtist.contains(n))
+                }
+            }
+            for entry in candidates.prefix(3) {
+                if let ttml = await amllFile(path: entry.path) { return ttml }
+            }
+            for entry in candidates.prefix(2) {
+                if let ttml = await amllFile(path: "raw-lyrics/\(entry.rawLyricFile)") { return ttml }
+            }
+        }
+
         if config.netease, let song = await neteaseSearch(title: t, artist: a),
-           let ttml = await amllFile(folder: "ncm-lyrics", id: song.id) {
+           let ttml = await amllFile(path: "ncm-lyrics/\(song.id).ttml") {
             return ttml
         }
         if config.qq, let song = await qqSearch(title: t, artist: a),
-           let ttml = await amllFile(folder: "qq-lyrics", id: song.id) {
+           let ttml = await amllFile(path: "qq-lyrics/\(song.id).ttml") {
             return ttml
         }
         return nil
     }
 
-    private static func amllFile(folder: String, id: String) async -> String? {
+    private static func amllFile(path: String) async -> String? {
         let bases = [
             "https://amlldb.bikonoo.com/",
-            "https://cdn.jsdelivr.net/gh/amll-dev/amll-ttml-db@main/"
+            "https://cdn.jsdelivr.net/gh/amll-dev/amll-ttml-db@main/",
+            "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/main/"
         ]
+        guard let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
         for base in bases {
-            guard let url = URL(string: base + folder + "/" + id + ".ttml") else { continue }
-            if let (data, _) = await fetch(url, timeout: 10),
-               let text = String(data: data, encoding: .utf8), text.contains("<tt") {
-                return text
-            }
+            guard let url = URL(string: base + encoded) else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            request.setValue("CodaTV/1.0", forHTTPHeaderField: "User-Agent")
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                  let text = String(data: data, encoding: .utf8), text.contains("<tt") else { continue }
+            return text
         }
         return nil
     }

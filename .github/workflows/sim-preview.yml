@@ -79,7 +79,7 @@ jobs:
           shoot playback "playback" "1" 5
           shoot coverflow "coverflow" "1" 9
           shoot baidu "baidu" "" 8
-          shoot nowplaying "nowplaying" "1" 7
+          shoot nowplaying "nowplaying" "1" 13
           set -x
           echo "=== CRASH REPORTS ==="
           find "$HOME/Library/Logs/DiagnosticReports" -type f -name "*.ips" -newermt "-12 minutes" 2>/dev/null | head -20 | while read f; do cp "$f" preview/; done
