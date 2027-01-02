@@ -158,15 +158,21 @@ struct TVLyricsPanel: View {
         config.layout.horizontalAlignment = .left
         config.layout.lineWrapping = .balanced
 
-        config.appearance.palette = .dark
+        // 在 MelismaKit 默认暗色色板上略提亮未唱行与译文，并收敛景深模糊，保证 10 英尺观看距离的可读性
+        var palette = LyricsPalette.dark
+        palette.mainInactive = LyricsColor(1, 1, 1, alpha: 0.44)
+        palette.secondary = LyricsColor(1, 1, 1, alpha: 0.55)
+        palette.lineTimingInactive = LyricsColor(1, 1, 1, alpha: 0.44)
+        palette.lineTimingSecondary = LyricsColor(1, 1, 1, alpha: 0.55)
+        config.appearance.palette = palette
         config.appearance.contentOpacity = 1.0
-        config.appearance.inactiveRowOpacity = 0.88
+        config.appearance.inactiveRowOpacity = 0.90
         config.appearance.compositing.surfaceBlendMode = .normal
 
         config.effects.isBlurEnabled = true
-        config.effects.blurRadius = 1.6
-        config.effects.blurRowStep = 1.4
-        config.effects.maxBlurRadius = 5.0
+        config.effects.blurRadius = 1.0
+        config.effects.blurRowStep = 0.9
+        config.effects.maxBlurRadius = 2.8
         config.effects.wordFadeWidth = 1.0
         config.effects.isInactiveRowScaleEnabled = true
         config.effects.isEmphasisEnabled = true
