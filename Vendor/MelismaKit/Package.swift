@@ -6,7 +6,7 @@ import PackageDescription
 // 本副本为 tvOS 移植做了最小改动，见同目录 TVOS-PORTING.md。
 let package = Package(
     name: "MelismaKit",
-    platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v26)],
+    platforms: [.macOS(.v15), .iOS(.v18), .tvOS("26.0")],
     products: [
         .library(name: "MelismaModel", targets: ["MelismaModel"]),
         .library(name: "MelismaFormats", targets: ["MelismaFormats"]),
