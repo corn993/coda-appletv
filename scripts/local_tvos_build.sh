@@ -134,6 +134,9 @@ if [ "$RUN_SIM" = "1" ]; then
   APP="simbuild/Build/Products/Release-appletvsimulator/CodaNativeTV.app"
   xcrun simctl install "$UDID" "$APP"
   mkdir -p preview
+  # 先拍一张 Apple TV 主屏，验证应用图标（分层视差图标）已正确装入
+  sleep 4
+  xcrun simctl io "$UDID" screenshot "preview/appicon.png" || true
 
   shoot() {
     local name="$1" screen="$2" demo="$3" wait="$4" autoplay="${5:-}" fixture="${6:-}" focus="${7:-}" baidupreview="${8:-}"
